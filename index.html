@@ -247,30 +247,22 @@
 
   <!-- ზედა ჰედერი -->
   <header class="bg-panel/95 backdrop-blur border-b border-borderCol sticky top-0 z-40 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-accent font-extrabold text-xs">
-          AT
-        </div>
-        <div>
-          <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-slate-900 leading-tight">ARABULI THERAPY</h1>
-          <p class="text-[11px] text-slate-500">ონლაინ ჯავშნები &bull; 12:00 – 22:00</p>
-        </div>
-      </div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 relative flex items-center justify-center min-h-[60px]">
+      <h1 class="text-lg sm:text-2xl font-extrabold tracking-widest text-slate-900 text-center">ARABULI THERAPY</h1>
 
       <!-- მთავარი გადამრთველი -->
-      <div class="flex items-center gap-2">
+      <div class="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 flex items-center gap-2">
         <button id="btnOpenLang" type="button" onclick="openLangModal()"
           class="px-2.5 py-1.5 rounded-lg bg-card hover:bg-slate-200 border border-borderCol text-xs font-bold text-slate-700 transition">
           KA
         </button>
-        <div class="flex items-center gap-1 bg-bg p-1 rounded-xl border border-borderCol">
+        <div id="modeSwitchWrap" class="hidden flex items-center gap-1 bg-bg p-1 rounded-xl border border-borderCol">
           <button id="tabClient" type="button" onclick="setMode('client')"
             class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-accent text-white">
             მომხმარებლის მხარე
           </button>
           <button id="tabAdmin" type="button" onclick="setMode('admin')"
-            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-700 hover:bg-white">
+            class="hidden px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-700 hover:bg-white">
             ადმინ-პანელი
           </button>
         </div>
@@ -439,9 +431,9 @@
       <!-- iOS კალენდრის ხედი -->
       <div id="adminCalSection" class="bg-panel border border-borderCol rounded-3xl overflow-hidden shadow-sm">
         <div class="overflow-x-auto">
-          <div class="min-w-[820px]">
-            <div id="iosCalendarHeader" class="grid grid-cols-[64px_repeat(7,1fr)] border-b border-borderCol bg-slate-50 sticky top-0 z-20"></div>
-            <div id="iosCalendarBody" class="grid grid-cols-[64px_repeat(7,1fr)]"></div>
+          <div class="min-w-fit">
+            <div id="iosCalendarHeader" class="grid grid-cols-[52px_repeat(7,calc((100vw-76px)/2))] sm:grid-cols-[64px_repeat(7,minmax(120px,1fr))] border-b border-borderCol bg-slate-50 sticky top-0 z-20"></div>
+            <div id="iosCalendarBody" class="grid grid-cols-[52px_repeat(7,calc((100vw-76px)/2))] sm:grid-cols-[64px_repeat(7,minmax(120px,1fr))]"></div>
           </div>
         </div>
       </div>
@@ -641,7 +633,7 @@
     const CLIENT_START_MINUTES = 12 * 60; // 12:00 (720)
     const CLIENT_END_MINUTES = 22 * 60;   // 22:00 (1320)
     const TOTAL_SLOTS = (ADMIN_END_MINUTES - ADMIN_START_MINUTES) / 30; // 28 half-hour slots (10:00–23:30)
-    const SLOT_PX = 40;            // 40px per 30min => 80px per hour
+    const SLOT_PX = 28;            // 28px per 30min => 56px per hour (compact for mobile)
     const TIMELINE_HEIGHT = TOTAL_SLOTS * SLOT_PX;
 
     const SLOTS = Array.from({ length: TOTAL_SLOTS }, (_, i) => {
@@ -992,15 +984,20 @@
     }
 
     function setMode(mode) {
+      if (mode === 'admin' && !adminUnlocked) return;
       const isClient = mode === 'client';
       document.getElementById('clientView').classList.toggle('hidden', !isClient);
       document.getElementById('adminView').classList.toggle('hidden', isClient);
       document.getElementById('tabClient').className = isClient
         ? 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-accent text-white'
         : 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-700 hover:bg-white';
-      document.getElementById('tabAdmin').className = !isClient
-        ? 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-accent text-white'
-        : 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-700 hover:bg-white';
+      const tabAdmin = document.getElementById('tabAdmin');
+      if (tabAdmin) {
+        tabAdmin.className = (!isClient
+          ? 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-accent text-white'
+          : 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-700 hover:bg-white') +
+          (adminUnlocked ? '' : ' hidden');
+      }
       renderAll(true);
     }
 
@@ -1071,12 +1068,13 @@
       const el = document.getElementById('clientDate');
       const today = todayISO();
       const maxDay = addDaysISO(today, 14);
+      const t = I18N[clientLang] || I18N.ka;
       if (el.value && el.value < today) {
         el.value = today;
-        showToast('წარსულ დღეზე ჩაწერა შეუძლებელია', 'error');
+        showToast(t.pastDateErr, 'error');
       } else if (el.value && el.value > maxDay) {
         el.value = maxDay;
-        showToast('ჩაწერა შესაძლებელია მომდევნო 14 დღეზე', 'info');
+        showToast(t.maxDateErr, 'info');
       }
       selectedStartTime = null;
       renderClientSlots();
@@ -1123,14 +1121,15 @@
     }
 
     function onClientServiceChange(suppressWarning = false) {
-      const svc = state.services.find(s => s.id === document.getElementById('clientService').value);
+      const svcVal = document.getElementById('clientService').value;
+      const svc = state.services.find(s => s.id === svcVal);
       const meta = document.getElementById('clientServiceMeta');
       const warn = document.getElementById('slotFitWarning');
       const timeBadge = document.getElementById('selectedTimeBadge');
+      const t = I18N[clientLang] || I18N.ka;
 
       if (timeBadge) {
         if (selectedStartTime) {
-          const t = I18N[clientLang] || I18N.ka;
           timeBadge.textContent = `${t.selectedTimePrefix} ${selectedStartTime}`;
           timeBadge.classList.remove('hidden');
         } else {
@@ -1139,14 +1138,23 @@
       }
 
       if (!svc) {
-        if (meta) meta.textContent = '';
-        if (warn) warn.classList.add('hidden');
+        if (meta) {
+          meta.innerHTML = `<span class="text-amber-700 font-semibold">${escapeHtml(t.pickServiceErr)}</span>`;
+        }
+        if (warn) {
+          if (suppressWarning) warn.classList.add('hidden');
+          else if (!selectedStartTime) {
+            warn.textContent = t.pickTimeFirst;
+            warn.classList.remove('hidden');
+          } else {
+            warn.classList.add('hidden');
+          }
+        }
         updateBookButton();
         return;
       }
 
       if (meta) {
-        const t = I18N[clientLang] || I18N.ka;
         const sName = getServiceNameByLang(svc);
         const sDesc = getServiceDescByLang(svc);
         meta.innerHTML = `<strong class="text-slate-900">${escapeHtml(sName)}</strong> &bull; ${svc.minMin}–${svc.maxMin} ${t.minUnit} (${t.reservedInCal} ${formatHoursLabelByLang(blockSlotsCount(svc.maxMin))}) &bull; <strong class="text-accent">${svc.price} ₾</strong>${sDesc ? `<div class="text-slate-500 mt-1">${escapeHtml(sDesc)}</div>` : ''}`;
@@ -1243,7 +1251,11 @@
         hrUnit: 'სთ',
         reservedInCal: 'კალენდარში იჯავშნება',
         selectedTimePrefix: 'არჩეული დრო:',
-        pickTimeFirst: 'გთხოვთ აირჩიოთ თარიღი და დაწყების დრო.'
+        pickTimeFirst: 'გთხოვთ აირჩიოთ თარიღი და დაწყების დრო.',
+        pastDateErr: 'წარსულ დღეზე ჩაწერა შეუძლებელია',
+        maxDateErr: 'ჩაწერა შესაძლებელია მომდევნო 14 დღეზე',
+        selectServicePlaceholder: '— აირჩიეთ პროცედურა —',
+        pickServiceErr: 'გთხოვთ აირჩიოთ პროცედურა სიიდან.'
       },
       en: {
         badge: 'Online Booking • Next 14 Days',
@@ -1276,7 +1288,11 @@
         hrUnit: 'hr',
         reservedInCal: 'blocks',
         selectedTimePrefix: 'Selected time:',
-        pickTimeFirst: 'Please select a date and start time.'
+        pickTimeFirst: 'Please select a date and start time.',
+        pastDateErr: 'Cannot book a past date',
+        maxDateErr: 'Booking is available for the next 14 days only',
+        selectServicePlaceholder: '— Choose a procedure —',
+        pickServiceErr: 'Please choose a procedure from the list.'
       },
       ru: {
         badge: 'Онлайн-запись • Ближайшие 14 дней',
@@ -1309,7 +1325,11 @@
         hrUnit: 'ч',
         reservedInCal: 'в календаре бронируется',
         selectedTimePrefix: 'Выбранное время:',
-        pickTimeFirst: 'Пожалуйста, выберите дату и время начала.'
+        pickTimeFirst: 'Пожалуйста, выберите дату и время начала.',
+        pastDateErr: 'Нельзя записаться на прошедшую дату',
+        maxDateErr: 'Запись доступна только на ближайшие 14 дней',
+        selectServicePlaceholder: '— Выберите процедуру —',
+        pickServiceErr: 'Пожалуйста, выберите процедуру из списка.'
       }
     };
 
@@ -1356,21 +1376,22 @@
       set('lblNote', t.note);
       setPh('clientNote', t.notePh);
       set('phoneWarningBanner', t.phoneWarn);
-      renderClientSlots();
-      renderAll(true);
+      const isForeign = isForeignPhoneChecked();
+      setPh('clientPhone', isForeign ? t.foreignPh : '+995 5XX XX XX XX');
       onPhoneChange();
-      updateBookButton();
+      renderAll(true);
     }
+
     function selectClientSlot(slot) {
       if (slot === '21:30' || slot === '22:00') {
-        const msg = (I18N[clientLang] || I18N.ka).lateWarn;
-        showToast(msg, 'info');
+        const t = I18N[clientLang] || I18N.ka;
         const warn = document.getElementById('slotFitWarning');
         if (warn) {
-          warn.textContent = msg;
+          warn.textContent = t.lateWarn;
           warn.classList.remove('hidden');
-          warn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          warn.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
+        showToast(t.lateWarn, 'info');
         return;
       }
       selectedStartTime = slot;
@@ -1474,8 +1495,14 @@
       const clientName = document.getElementById('clientName').value.trim();
       const clientPhone = validateClientPhone(document.getElementById('clientPhone').value);
       const note = document.getElementById('clientNote').value.trim();
+      const t = I18N[clientLang] || I18N.ka;
 
-      if (!svc || !selectedStartTime || !isValidFullName(clientName) || !clientPhone) {
+      if (!svc) {
+        showToast(t.pickServiceErr, 'error');
+        onClientServiceChange();
+        return;
+      }
+      if (!selectedStartTime || !isValidFullName(clientName) || !clientPhone) {
         showToast('გთხოვთ შეავსოთ ყველა სავალდებულო ველი', 'error');
         return;
       }
@@ -2271,9 +2298,11 @@
       if (shareEl) shareEl.value = PUBLIC_SHARE_LINK;
 
       const t = I18N[clientLang] || I18N.ka;
-      const clientSvcOpts = state.services.map(
-        s => `<option value="${s.id}">${escapeHtml(getServiceNameByLang(s))} (${s.minMin}–${s.maxMin} ${t.minUnit} &bull; ${s.price} ₾)</option>`
-      ).join('');
+      const clientSvcOpts =
+        `<option value="">${escapeHtml(t.selectServicePlaceholder)}</option>` +
+        state.services.map(
+          s => `<option value="${s.id}">${escapeHtml(getServiceNameByLang(s))} (${s.minMin}–${s.maxMin} ${t.minUnit} &bull; ${s.price} ₾)</option>`
+        ).join('');
       const adminSvcOpts = state.services.map(
         s => `<option value="${s.id}">${escapeHtml(s.name)} (${s.minMin}–${s.maxMin} წთ &bull; ${s.price} ₾)</option>`
       ).join('');
@@ -2335,6 +2364,8 @@
         adminUnlocked = true;
         if (err) err.classList.add('hidden');
         document.getElementById('adminPasscodeModal').classList.add('hidden');
+        const modeSwitchWrap = document.getElementById('modeSwitchWrap');
+        if (modeSwitchWrap) modeSwitchWrap.classList.remove('hidden');
         const tabAdmin = document.getElementById('tabAdmin');
         if (tabAdmin) tabAdmin.classList.remove('hidden');
         setMode('admin');
@@ -2357,6 +2388,10 @@
       }
 
       // ადმინ-პანელის გადამრთველის დამალვა მომხმარებლის ლინკზე
+      const modeSwitchWrap = document.getElementById('modeSwitchWrap');
+      if ((!IS_ADMIN_ACCESS || !adminUnlocked) && modeSwitchWrap) {
+        modeSwitchWrap.classList.add('hidden');
+      }
       const tabAdmin = document.getElementById('tabAdmin');
       if ((!IS_ADMIN_ACCESS || !adminUnlocked) && tabAdmin) {
         tabAdmin.classList.add('hidden');
