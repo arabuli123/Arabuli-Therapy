@@ -25,9 +25,6 @@
   </script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc; color: #0f172a; font-size: 15px; -webkit-font-smoothing: antialiased; }
-    .ios-cal-grid { display: grid; }
-    .resize-handle { cursor: ns-resize; }
-    /* Smooth scrollbar for mobile calendar */
     .cal-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
     .cal-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
   </style>
@@ -37,7 +34,7 @@
   <!-- Toast container -->
   <div id="toastContainer" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
-  <!-- Language selection modal (shown once on client load) -->
+  <!-- Language selection modal -->
   <div id="langModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
     <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center space-y-5 border border-slate-100">
       <div>
@@ -71,94 +68,46 @@
     </div>
   </div>
 
-  <!-- Booking Success Modal -->
-  <div id="bookingSuccessModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+  <!-- Custom Procedure Builder Modal -->
+  <div id="customProcedureModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-2 sm:p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-5xl w-full h-[92vh] flex flex-col border border-slate-100 overflow-hidden">
+      <div class="px-4 sm:px-5 py-3 border-b border-slate-200 flex items-center justify-between bg-white">
+        <div class="flex items-center gap-2">
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900">შექმენი შენი პროცედურა</h3>
+          <span class="hidden sm:inline-block text-xs text-slate-500">ანატომიური კონსტრუქტორი</span>
+        </div>
+        <button type="button" onclick="closeCustomProcedureModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold">✕</button>
+      </div>
+      <div class="relative flex-1 bg-slate-100">
+        <iframe id="customProcedureFrame" title="შენზე მორგებული პროცედურა" class="w-full h-full border-0 bg-white"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Booking Confirmation Modal -->
+  <div id="bookingConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
     <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-4 border border-slate-100">
-      <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto text-2xl">✓</div>
-      <div class="text-center">
-        <h3 id="successModalTitle" class="text-xl font-extrabold text-slate-900">გადაამოწმეთ დეტალები</h3>
-        <p id="successModalSubtitle" class="text-sm text-slate-500 mt-1">საჭიროების შემთხვევაში ჩაასწორეთ ნომერი და დაადასტურეთ</p>
+      <div class="text-center space-y-1">
+        <div class="w-12 h-12 rounded-2xl bg-teal-50 text-accent flex items-center justify-center mx-auto text-xl font-bold">✓</div>
+        <h3 class="text-lg font-extrabold text-slate-900">გადაამოწმეთ ჯავშნის დეტალები</h3>
+        <p class="text-xs text-slate-500">საჭიროების შემთხვევაში ჩაასწორეთ ტელეფონის ნომერი და დაადასტურეთ</p>
       </div>
-      <div id="successModalDetails" class="bg-slate-50 rounded-2xl p-4 text-sm space-y-2 border border-slate-200"></div>
-      <div class="space-y-1.5">
-        <label id="lblSuccessPhoneEdit" for="successPhoneInput" class="block text-xs font-semibold text-slate-600">ტელეფონის ნომერი (ჩასწორება)</label>
-        <input id="successPhoneInput" type="tel"
+      <div id="confirmDetailsBox" class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2 text-sm"></div>
+      <div class="space-y-1">
+        <label for="confirmPhoneInput" class="block text-xs font-semibold text-slate-600">ტელეფონის ნომერი (ჩასწორება)</label>
+        <input id="confirmPhoneInput" type="tel"
           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-accent" />
-      </div>
-      <div id="successPhoneWarning" class="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-xs sm:text-sm font-semibold text-red-700 text-center">
-        ყურადღება: თუ მითითებული ნომერი არასწორია, ვიზიტი გაუქმდება!
+        <p class="text-[11px] font-semibold text-red-600">ყურადღება: არასწორი ნომრის შემთხვევაში ვიზიტი გაუქმდება!</p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-        <button type="button" id="btnEditBooking" onclick="editLastBooking()"
-          class="w-full py-3 rounded-2xl bg-slate-100 text-slate-800 font-semibold text-sm hover:bg-slate-200 transition">
-          შესწორებას შევიტან ჯავშანში
+        <button type="button" onclick="closeBookingConfirmModal()"
+          class="w-full py-3 rounded-2xl bg-slate-100 text-slate-800 font-bold text-sm hover:bg-slate-200 transition">
+          დეტალების შესწორება
         </button>
-        <button type="button" id="btnFinishBooking" onclick="finishBookingModal()"
-          class="w-full py-3 rounded-2xl bg-accent text-white font-semibold text-sm hover:bg-accentHover transition shadow-sm">
-          ჯავშნის განთავსება
+        <button type="button" onclick="confirmAndSaveBooking()"
+          class="w-full py-3 rounded-2xl bg-accent text-white font-bold text-sm hover:bg-accentHover transition shadow-sm">
+          ჯავშნის გაკეთება
         </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Admin: Quick Add Client / Break Modal -->
-  <div id="slotActionModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-4 border border-slate-100">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-lg font-bold text-slate-900">დროის დამატება</h3>
-          <p id="slotModalSub" class="text-xs text-slate-500 mt-0.5"></p>
-        </div>
-        <button type="button" onclick="closeSlotActionModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">✕</button>
-      </div>
-      <div class="flex bg-slate-100 p-1 rounded-xl">
-        <button type="button" id="modalTabClient" onclick="setSlotModalTab('client')" class="flex-1 py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm">კლიენტი</button>
-        <button type="button" id="modalTabBreak" onclick="setSlotModalTab('break')" class="flex-1 py-2 text-xs font-bold rounded-lg text-slate-600">შესვენება</button>
-      </div>
-      <div id="modalClientFields" class="space-y-3">
-        <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">პროცედურა</label>
-          <select id="mAdminSvc" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">სახელი და გვარი</label>
-          <input id="mAdminName" type="text" placeholder="მაგ. გიორგი ბერიძე" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">ტელეფონი</label>
-          <input id="mAdminPhone" type="tel" placeholder="+995 5XX XX XX XX" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <button type="button" onclick="submitAdminQuickBook()" class="w-full py-2.5 rounded-xl bg-accent text-white font-semibold text-sm hover:bg-accentHover transition">ჩაწერა</button>
-      </div>
-      <div id="modalBreakFields" class="hidden space-y-3">
-        <p class="text-xs text-slate-600">აირჩიეთ შესვენების ხანგრძლივობა:</p>
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" onclick="submitAdminBreak(30)" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800">30 წთ</button>
-          <button type="button" onclick="submitAdminBreak(60)" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800">1 საათი</button>
-          <button type="button" onclick="submitAdminBreak(90)" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800">1.5 საათი</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Admin: Event Detail Modal -->
-  <div id="eventDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-4 border border-slate-100">
-      <div class="flex items-center justify-between">
-        <h3 id="detailTitle" class="text-lg font-bold text-slate-900">ვიზიტის დეტალები</h3>
-        <button type="button" onclick="closeEventDetailModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">✕</button>
-      </div>
-      <div id="detailBody" class="space-y-2 text-sm text-slate-700 bg-slate-50 rounded-2xl p-4 border border-slate-200"></div>
-      <div id="detailPaymentWrap" class="space-y-2">
-        <label class="block text-xs font-medium text-slate-600">გადახდილი თანხა (₾)</label>
-        <div class="flex gap-2">
-          <input id="detailPaidInput" type="number" min="0" step="1" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-          <button type="button" onclick="saveDetailPayment()" class="px-4 py-2 rounded-xl bg-accent text-white font-semibold text-xs hover:bg-accentHover transition">შენახვა</button>
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="deleteSelectedEvent()" class="px-4 py-2.5 rounded-xl bg-red-50 text-red-700 font-semibold text-xs hover:bg-red-100 transition">წაშლა</button>
-        <button type="button" onclick="closeEventDetailModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs hover:bg-slate-200 transition">დახურვა</button>
       </div>
     </div>
   </div>
@@ -167,19 +116,14 @@
   <header class="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-4 py-3.5 relative flex items-center justify-between">
       <div class="flex items-center gap-2 z-10">
-        <!-- Mode Switcher (hidden on client-only links) -->
         <div id="adminModeSwitcher" class="hidden flex items-center bg-slate-100 p-1 rounded-xl">
           <button type="button" id="tabClient" onclick="setMode('client')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm">მომხმარებლის მხარე</button>
           <button type="button" id="tabAdmin" onclick="setMode('admin')" class="hidden px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600">ადმინ-პანელი</button>
         </div>
       </div>
-
-      <!-- Centered Title -->
       <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
         <h1 class="text-lg sm:text-2xl font-extrabold tracking-wide text-slate-900">ARABULI THERAPY</h1>
       </div>
-
-      <!-- Language Selector -->
       <div class="z-10 flex items-center gap-1.5">
         <button type="button" onclick="openLangModal()" id="langBtn"
           class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
@@ -196,35 +140,16 @@
     <section id="clientView" class="max-w-2xl mx-auto space-y-6">
       <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-5">
 
-        <!-- Active Bookings (recognized via same browser/link) -->
-        <div id="myActiveBookingsWrap" class="hidden rounded-2xl border border-teal-200 bg-teal-50/70 p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 id="lblActiveBookingsTitle" class="text-sm font-bold text-slate-900">თქვენი აქტიური ვიზიტი</h3>
-            <span id="lblActiveBookingsBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white text-accent border border-teal-200">
-              იგივე ლინკით მართვა
-            </span>
-          </div>
-          <div id="myActiveBookingsList" class="space-y-2.5"></div>
-        </div>
-
-        <!-- Reschedule Banner -->
-        <div id="rescheduleBanner" class="hidden rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div class="text-xs sm:text-sm text-emerald-800">
-            <strong id="lblReschedulePrefix" class="text-emerald-950">დროის გადატანა:</strong>
-            <span id="rescheduleBannerText"></span>
-          </div>
-          <button type="button" id="btnCancelReschedule" onclick="cancelRescheduleMode()"
-            class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 transition">
-            გაუქმება
-          </button>
-        </div>
-
         <!-- Step 1: Service -->
         <div>
           <label id="lblService" for="clientService" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">1. აირჩიეთ პროცედურა</label>
           <select id="clientService" onchange="onClientServiceChange()"
             class="w-full rounded-xl bg-card border border-borderCol px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-accent"></select>
-          <p id="pickServiceErr" class="hidden mt-1.5 text-xs font-semibold text-red-600">გთხოვთ აირჩიოთ პროცედურა სიიდან.</p>
+          <button type="button" id="btnCustomProcedure" onclick="openCustomProcedureModal()"
+            class="mt-2 w-full py-2.5 px-4 rounded-xl border border-teal-200 bg-teal-50/80 hover:bg-teal-100 text-accent font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+            <span>🧬</span>
+            <span id="lblCustomProcedure">შექმენი შენი პროცედურა</span>
+          </button>
           <div id="serviceMeta" class="hidden mt-2 flex flex-wrap gap-2 text-xs">
             <span id="serviceDurationBadge" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold"></span>
             <span id="servicePriceBadge" class="px-2.5 py-1 rounded-lg bg-teal-50 text-accent font-semibold"></span>
@@ -239,25 +164,31 @@
           </div>
           <input id="clientDate" type="date" onchange="onClientDateChange()"
             class="w-full rounded-xl bg-card border border-borderCol px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-accent" />
+          <div id="clientCutoffBanner" class="hidden mt-2 rounded-xl bg-blue-50 border border-blue-200 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-blue-800"></div>
           <div id="clientDayOffBanner" class="hidden mt-2 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-amber-800">
             არჩეულ დღეს დასვენების დღეა. გთხოვთ აირჩიოთ სხვა თარიღი.
           </div>
         </div>
 
-        <!-- Step 3: Time Input + 2 Suggestions -->
-        <div id="clientSlotsWrap" class="space-y-2.5">
+        <!-- Step 3: Time -->
+        <div class="space-y-2">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-            <div id="clientTimeInputCol">
+            <div>
               <label id="lblClientTimeInput" for="clientTimeInput" class="block text-xs font-medium text-slate-600 mb-1.5">სასურველი დრო (12:00 – 21:00)</label>
-              <input id="clientTimeInput" type="time" min="12:00" max="21:00" step="1800" oninput="onClientTimeInput()" onchange="onClientTimeInput()"
-                class="w-full rounded-xl bg-card border border-borderCol px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-accent" />
+              <select id="clientTimeInput" onchange="onClientTimeInput()"
+                class="w-full rounded-xl bg-card border border-borderCol px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-accent">
+                <option value="">— აირჩიეთ დრო —</option>
+              </select>
             </div>
-            <div id="clientSuggestionsWrap" class="space-y-1.5">
+            <div class="space-y-1.5">
               <div id="lblSuggestionsTitle" class="text-xs font-medium text-slate-600">თავისუფალი დროის მაგალითები</div>
               <div id="clientSuggestedSlots" class="flex flex-wrap gap-2"></div>
             </div>
           </div>
-          <div id="slotFitWarning" class="hidden mt-2 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-red-700 leading-snug"></div>
+          <div id="slotFitWarning" class="hidden rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-red-700 space-y-2">
+            <div id="slotFitWarningText"></div>
+            <div id="slotFitAlternatives" class="flex flex-wrap gap-2"></div>
+          </div>
         </div>
 
         <!-- Step 4: Name & Phone -->
@@ -286,14 +217,14 @@
           </div>
         </div>
 
-        <!-- Optional Comment -->
+        <!-- Comment -->
         <div>
           <label id="lblComment" for="clientComment" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">5. კომენტარი (არასავალდებულო)</label>
           <textarea id="clientComment" rows="2" placeholder="სად გაწუხებთ ან დამატებითი დეტალები..."
             class="w-full rounded-xl bg-card border border-borderCol px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-accent"></textarea>
         </div>
 
-        <!-- Submit Button -->
+        <!-- Submit -->
         <div class="pt-2">
           <button type="button" id="btnBook" onclick="submitClientBooking()" disabled
             class="w-full py-3.5 rounded-2xl bg-accent text-white font-bold text-sm sm:text-base shadow-sm hover:bg-accentHover disabled:opacity-40 disabled:cursor-not-allowed transition">
@@ -305,426 +236,78 @@
 
     <!-- ADMIN VIEW -->
     <section id="adminView" class="hidden space-y-6">
-
-      <!-- Admin Sub-nav -->
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex bg-white border border-slate-200 p-1 rounded-2xl shadow-sm">
-          <button type="button" id="adminSubCal" onclick="setAdminSubTab('calendar')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white">კალენდარი</button>
-          <button type="button" id="adminSubFin" onclick="setAdminSubTab('finance')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600">ფინანსები</button>
-          <button type="button" id="adminSubSvc" onclick="setAdminSubTab('services')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600">სერვისები და ლინკი</button>
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">ადმინ-პანელი</h2>
+          <p class="text-xs text-slate-500">სინქრონიზაცია და ჯავშნების მართვა</p>
         </div>
         <div class="flex items-center gap-2 text-xs font-semibold text-slate-500">
           <span id="syncStatusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
           <span id="syncStatusText">ონლაინ ბაზა აქტიურია</span>
         </div>
       </div>
-
-      <!-- ADMIN: CALENDAR -->
-      <div id="adminCalendarTab" class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">სამუშაო კალენდარი (10:00 – 00:00)</h2>
-            <p class="text-xs text-slate-500">დააჭირეთ თავისუფალ დროს ჩასაწერად ან გადაიტანეთ ბარათი სხვა დროზე</p>
-          </div>
-          <button type="button" onclick="syncFromCloud(true)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition">↻ განახლება</button>
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900">შემოსული ჯავშნები</h3>
+          <span id="adminBookingsCount" class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-50 text-accent">0</span>
         </div>
-        <div class="cal-scroll overflow-x-auto">
-          <div id="iosCalendarContainer" class="min-w-full"></div>
-        </div>
+        <div id="adminBookingsList" class="divide-y divide-slate-100 text-sm"></div>
       </div>
-
-      <!-- ADMIN: FINANCE -->
-      <div id="adminFinanceTab" class="hidden space-y-5">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="bg-white rounded-2xl border border-slate-200 p-5">
-            <div class="text-xs font-semibold text-slate-500 uppercase">ჯამური შემოსავალი</div>
-            <div id="finTotalRevenue" class="text-2xl font-extrabold text-slate-900 mt-1">0 ₾</div>
-          </div>
-          <div class="bg-white rounded-2xl border border-slate-200 p-5">
-            <div class="text-xs font-semibold text-slate-500 uppercase">ვიზიტების რაოდენობა</div>
-            <div id="finTotalCount" class="text-2xl font-extrabold text-accent mt-1">0</div>
-          </div>
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between">
-            <div class="text-xs font-semibold text-slate-500 uppercase mb-2">პერიოდი</div>
-            <div class="flex gap-1.5">
-              <button type="button" onclick="setFinancePreset('today')" id="finBtnToday" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">დღეს</button>
-              <button type="button" onclick="setFinancePreset('week')" id="finBtnWeek" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">კვირა</button>
-              <button type="button" onclick="setFinancePreset('month')" id="finBtnMonth" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">თვე</button>
-            </div>
-          </div>
-        </div>
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
-                <tr>
-                  <th class="px-4 py-3">თარიღი</th>
-                  <th class="px-4 py-3">დრო</th>
-                  <th class="px-4 py-3">კლიენტი</th>
-                  <th class="px-4 py-3">პროცედურა</th>
-                  <th class="px-4 py-3 text-right">თანხა</th>
-                </tr>
-              </thead>
-              <tbody id="financeTableBody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- ADMIN: SERVICES & SHARE LINK -->
-      <div id="adminServicesTab" class="hidden space-y-6">
-        <!-- Share Link -->
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-3">
-          <h3 class="text-base font-bold text-slate-900">საერთო კალენდრის ლინკი (მომხმარებლებისთვის)</h3>
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input id="shareLinkInput" type="text" readonly value="https://arabuli123.github.io/Arabuli-Therapy/"
-              class="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-700" />
-            <button type="button" onclick="copyShareLink()" class="px-5 py-2.5 rounded-xl bg-accent text-white font-bold text-sm hover:bg-accentHover transition">კოპირება</button>
-          </div>
-        </div>
-
-        <!-- Add Service -->
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
-          <h3 class="text-base font-bold text-slate-900">ახალი სერვისის დამატება</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input id="newSvcKa" type="text" placeholder="სახელი (ქართულად)" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <input id="newSvcEn" type="text" placeholder="Name (English)" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <input id="newSvcRu" type="text" placeholder="Название (Русский)" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <input id="newSvcMin" type="number" min="30" step="30" value="60" placeholder="წუთი (მაგ. 60)" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <input id="newSvcPrice" type="number" min="0" value="80" placeholder="ფასი (₾)" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <input id="newSvcDiscount" type="number" min="0" max="99" value="0" placeholder="ფასდაკლება (%)" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <button type="button" onclick="addNewService()" class="col-span-2 sm:col-span-1 rounded-xl bg-slate-900 text-white font-bold text-sm py-2 hover:bg-slate-800 transition">+ დამატება</button>
-          </div>
-        </div>
-
-        <!-- Existing Services List -->
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-3">
-          <h3 class="text-base font-bold text-slate-900">არსებული სერვისები</h3>
-          <div id="adminServicesList" class="space-y-2.5"></div>
-        </div>
-      </div>
-
     </section>
   </main>
 
   <script>
-    // =========================================================================
-    // CONFIG & CLOUD DATABASE (Firebase Realtime Database)
-    // =========================================================================
     const FIREBASE_DB_URL = 'https://arabuli-therapy-default-rtdb.europe-west1.firebasedatabase.app/arabuli_state.json';
     const ADMIN_PASSCODE = '960707';
-    const DEFAULT_START = '12:00';
-    const DEFAULT_END = '22:00';
-    const CLIENT_START_MINUTES = 12 * 60;
-    const CLIENT_END_MINUTES = 22 * 60;
-    const SLOT_PX = 34; // Height of a 30-min block in admin calendar
-
-    const SLOTS = [];
-    for (let m = 10 * 60; m < 24 * 60; m += 30) {
-      SLOTS.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
-    }
-    const CLIENT_SLOTS = [];
-    for (let m = 12 * 60; m <= 22 * 60; m += 30) {
-      CLIENT_SLOTS.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
-    }
 
     const I18N = {
       ka: {
-        step1: '1. აირჩიეთ პროცედურა',
-        date: '2. აირჩიეთ თარიღი',
-        name: '3. სახელი და გვარი',
-        phone: '4. ტელეფონი',
-        intlPhone: 'უცხოური',
-        namePlaceholder: 'მაგ. ნინო კაპანაძე',
-        bookBtn: 'ვიზიტის დაჯავშნა',
-        saveBtn: 'ცვლილების შენახვა',
-        dayOffBadge: 'დასვენების დღე',
-        workHoursBadge: '12:00 – 22:00',
-        dayOffBanner: 'არჩეულ დღეს დასვენების დღეა. გთხოვთ აირჩიოთ სხვა თარიღი.',
-        minDateErr: 'წარსულ დღეზე ჯავშანი შეუძლებელია.',
-        maxDateErr: 'ჯავშანი შესაძლებელია მაქსიმუმ 14 დღით ადრე.',
-        selectServicePlaceholder: '— აირჩიეთ პროცედურა —',
-        pickServiceErr: 'გთხოვთ აირჩიოთ პროცედურა სიიდან.',
-        timeInputLabel: 'სასურველი დრო (12:00 – 21:00)',
-        suggestionsTitle: 'თავისუფალი დროის მაგალითები',
-        morningLabel: 'პირველი ნახევარი',
-        eveningLabel: 'მეორე ნახევარი',
-        noFreeSlots: 'თავისუფალი დრო არ მოიძებნა',
-        allBusyDayErr: 'დღეს ყველა დრო დაკავებულია, გთხოვთ აირჩიოთ სხვა დღე.',
-        onlyTheseSlots: 'მხოლოდ ეს დრო არის თავისუფალი:',
-        phoneHint: 'გთხოვთ სწორად მიუთითოთ ნომერი — არასწორი ნომრის შემთხვევაში ვიზიტი გაუქმდება.',
-        leadTimeErr: 'ვიზიტამდე მინიმუმ 2 საათი უნდა იყოს დარჩენილი.',
-        timeBusyErr: 'არჩეული დრო დაკავებულია. გთხოვთ აირჩიოთ სხვა დრო.',
-        notFitDayErr: 'არჩეული პროცედურა არ ეტევა სამუშაო დღის ბოლომდე',
-        invalidTimeErr: 'გთხოვთ მიუთითოთ დრო :00 ან :30 წუთებით.',
-        commentLabel: '5. კომენტარი (არასავალდებულო)',
-        commentPlaceholder: 'სად გაწუხებთ ან დამატებითი დეტალები...',
-        successTitle: 'გადაამოწმეთ დეტალები',
-        successSub: 'საჭიროების შემთხვევაში ჩაასწორეთ ნომერი და დაადასტურეთ',
-        successPhoneEdit: 'ტელეფონის ნომერი (ჩასწორება)',
-        phoneWarning: 'ყურადღება: თუ მითითებული ნომერი არასწორია, ვიზიტი გაუქმდება!',
-        btnEditBooking: 'შესწორებას შევიტან ჯავშანში',
-        btnFinishBooking: 'ჯავშნის განთავსება',
-        minUnit: 'წთ',
-        activeTitle: 'თქვენი აქტიური ვიზიტი',
-        activeBadge: 'იგივე ლინკით მართვა',
-        btnReschedule: 'დროის გადატანა',
-        btnCancelVisit: 'გაუქმება',
-        reschedulePrefix: 'დროის გადატანა:',
-        visitCancelledToast: 'ვიზიტი გაუქმდა'
+        step1: '1. აირჩიეთ პროცედურა', date: '2. აირჩიეთ თარიღი', name: '3. სახელი და გვარი', phone: '4. ტელეფონი',
+        intlPhone: 'უცხოური', namePlaceholder: 'მაგ. ნინო კაპანაძე', bookBtn: 'ვიზიტის დაჯავშნა',
+        dayOffBadge: 'დასვენების დღე', workHoursBadge: '12:00 – 22:00', dayOffBanner: 'არჩეულ დღეს დასვენების დღეა.',
+        selectServicePlaceholder: '— აირჩიეთ პროცედურა —', timeInputLabel: 'სასურველი დრო (12:00 – 21:00)',
+        suggestionsTitle: 'თავისუფალი დროის მაგალითები', phoneHint: 'გთხოვთ სწორად მიუთითოთ ნომერი — არასწორი ნომრის შემთხვევაში ვიზიტი გაუქმდება.',
+        commentLabel: '5. კომენტარი (არასავალდებულო)', commentPlaceholder: 'სად გაწუხებთ ან დამატებითი დეტალები...',
+        minUnit: 'წთ', customProcedureBtn: 'შექმენი შენი პროცედურა'
       },
       en: {
-        step1: '1. Choose a procedure',
-        date: '2. Choose a date',
-        name: '3. Full Name',
-        phone: '4. Phone Number',
-        intlPhone: 'International',
-        namePlaceholder: 'e.g. John Doe',
-        bookBtn: 'Book Appointment',
-        saveBtn: 'Save Changes',
-        dayOffBadge: 'Day Off',
-        workHoursBadge: '12:00 – 22:00',
-        dayOffBanner: 'Selected date is a day off. Please choose another date.',
-        minDateErr: 'Booking in the past is not allowed.',
-        maxDateErr: 'Booking is available up to 14 days in advance.',
-        selectServicePlaceholder: '— Choose a procedure —',
-        pickServiceErr: 'Please choose a procedure from the list.',
-        timeInputLabel: 'Preferred Time (12:00 – 21:00)',
-        suggestionsTitle: 'Suggested Free Times',
-        morningLabel: '1st half',
-        eveningLabel: '2nd half',
-        noFreeSlots: 'No free slots available',
-        allBusyDayErr: 'All times are busy today, please choose another date.',
-        onlyTheseSlots: 'Only this time is available:',
-        phoneHint: 'Please enter a valid number — visits with incorrect numbers will be cancelled.',
-        leadTimeErr: 'At least 2 hours notice is required before the visit.',
-        timeBusyErr: 'Selected time is busy. Please choose another time.',
-        notFitDayErr: 'Selected procedure does not fit before closing',
-        invalidTimeErr: 'Please pick a time on :00 or :30.',
-        commentLabel: '5. Comment (optional)',
-        commentPlaceholder: 'Any notes or areas of discomfort...',
-        successTitle: 'Verify Details',
-        successSub: 'Edit your phone number if needed and confirm',
-        successPhoneEdit: 'Phone Number (edit)',
-        phoneWarning: 'Note: If the provided phone number is incorrect, the visit will be cancelled!',
-        btnEditBooking: 'Edit Booking Details',
-        btnFinishBooking: 'Place Booking',
-        minUnit: 'min',
-        activeTitle: 'Your Active Visit',
-        activeBadge: 'Manage via same link',
-        btnReschedule: 'Reschedule',
-        btnCancelVisit: 'Cancel',
-        reschedulePrefix: 'Rescheduling:',
-        visitCancelledToast: 'Visit cancelled'
+        step1: '1. Choose a procedure', date: '2. Choose a date', name: '3. Full Name', phone: '4. Phone Number',
+        intlPhone: 'International', namePlaceholder: 'e.g. John Doe', bookBtn: 'Book Appointment',
+        dayOffBadge: 'Day Off', workHoursBadge: '12:00 – 22:00', dayOffBanner: 'Selected date is a day off.',
+        selectServicePlaceholder: '— Choose a procedure —', timeInputLabel: 'Preferred Time (12:00 – 21:00)',
+        suggestionsTitle: 'Suggested Free Times', phoneHint: 'Please enter a valid number.',
+        commentLabel: '5. Comment (optional)', commentPlaceholder: 'Any notes...',
+        minUnit: 'min', customProcedureBtn: 'Create Your Procedure'
       },
       ru: {
-        step1: '1. Выберите процедуру',
-        date: '2. Выберите дату',
-        name: '3. Имя и фамилия',
-        phone: '4. Телефон',
-        intlPhone: 'Иностранный',
-        namePlaceholder: 'напр. Иван Иванов',
-        bookBtn: 'Записаться на визит',
-        saveBtn: 'Сохранить изменения',
-        dayOffBadge: 'Выходной',
-        workHoursBadge: '12:00 – 22:00',
-        dayOffBanner: 'Выбранный день — выходной. Выберите другую дату.',
-        minDateErr: 'Запись на прошедшую дату невозможна.',
-        maxDateErr: 'Запись доступна максимум на 14 дней вперёд.',
-        selectServicePlaceholder: '— Выберите процедуру —',
-        pickServiceErr: 'Пожалуйста, выберите процедуру из списка.',
-        timeInputLabel: 'Желаемое время (12:00 – 21:00)',
-        suggestionsTitle: 'Примеры свободного времени',
-        morningLabel: '1-я половина',
-        eveningLabel: '2-я половина',
-        noFreeSlots: 'Нет свободного времени',
-        allBusyDayErr: 'Сегодня все слоты заняты, выберите другой день.',
-        onlyTheseSlots: 'Свободно только это время:',
-        phoneHint: 'Пожалуйста, укажите верный номер — при неверном номере визит будет отменён.',
-        leadTimeErr: 'До визита должно оставаться минимум 2 часа.',
-        timeBusyErr: 'Выбранное время занято. Выберите другое время.',
-        notFitDayErr: 'Процедура не помещается до конца рабочего дня',
-        invalidTimeErr: 'Пожалуйста, укажите время с :00 или :30.',
-        commentLabel: '5. Комментарий (необязательно)',
-        commentPlaceholder: 'Где беспокоит или дополнительные пожелания...',
-        successTitle: 'Проверьте детали',
-        successSub: 'При необходимости исправьте номер и подтвердите',
-        successPhoneEdit: 'Номер телефона (изменить)',
-        phoneWarning: 'Внимание: если указанный номер неверен, визит будет отменён!',
-        btnEditBooking: 'Внести изменения',
-        btnFinishBooking: 'Разместить запись',
-        minUnit: 'мин',
-        activeTitle: 'Ваш активный визит',
-        activeBadge: 'Управление по той же ссылке',
-        btnReschedule: 'Перенести',
-        btnCancelVisit: 'Отменить',
-        reschedulePrefix: 'Перенос времени:',
-        visitCancelledToast: 'Визит отменён'
+        step1: '1. Выберите процедуру', date: '2. Выберите дату', name: '3. Имя и фамилия', phone: '4. Телефон',
+        intlPhone: 'Иностранный', namePlaceholder: 'напр. Иван Иванов', bookBtn: 'Записаться на визит',
+        dayOffBadge: 'Выходной', workHoursBadge: '12:00 – 22:00', dayOffBanner: 'Выбранный день — выходной.',
+        selectServicePlaceholder: '— Выберите процедуру —', timeInputLabel: 'Желаемое время (12:00 – 21:00)',
+        suggestionsTitle: 'Примеры свободного времени', phoneHint: 'Укажите верный номер.',
+        commentLabel: '5. Комментарий (необязательно)', commentPlaceholder: 'Где беспокоит...',
+        minUnit: 'мин', customProcedureBtn: 'Создать свою процедуру'
       }
     };
 
     const DEFAULT_SERVICES = [
-      {
-        id: 's_1797639930873',
-        names: {
-          ka: 'ზედა ტანი',
-          en: 'Upper body',
-          ru: 'Верхное тело'
-        },
-        descs: {
-          ka: 'ზედა ტანის პროცედურა მოიცავს შემდეგ ზონებს: ზუგი (მთლიანად), წელი, დელტები, ზედა კიდურები. პროცედურაში შედის ხელით მასაჟი, გუა შა და ვაკუუმ თერაპია საჭიროებისამებრ.',
-          en: 'The upper body procedure covers the following areas: the entire back, the waist, the deltoids, and the upper limbs. The procedure includes  massage, Gua Sha, and cupping therapy, as needed.',
-          ru: 'Процедура для верхней части тела включает следующие зоны: спина (полностью), поясница, дельтовидные мышцы, предплечья. В ходе процедуры используются массаж, гуаша и вакуумная терапия по мере необходимости.'
-        },
-        minMin: 45,
-        maxMin: 60,
-        price: 150,
-        discount: 0
-      },
-      {
-        id: 's_1797640038259',
-        names: {
-          ka: 'ქვედა ტანი',
-          en: 'Lower body',
-          ru: 'Ноги'
-        },
-        descs: {
-          ka: '',
-          en: '',
-          ru: ''
-        },
-        minMin: 45,
-        maxMin: 60,
-        price: 130,
-        discount: 0
-      },
-      {
-        id: 's_1797640293841',
-        names: {
-          ka: 'სრული სხეული',
-          en: 'Full body',
-          ru: 'Всё тело'
-        },
-        descs: {
-          ka: 'სრული სეულის პროცედურა შეეიცავს ზედა და ქვედა ტანის დეტალურ დამუშვებას როგორც ხელით ასევე საჭიროებისამებრ გუაშას გამოყენებით და ვაკუუმ თერაპიას',
-          en: 'The full-body procedure includes detailed treatment of the upper and lower body and incorporating Gua Sha and vacuum therapy as needed.',
-          ru: 'Процедура для всего тела включает детальную проработку верхней и нижнего частей, а также, при необходимости, применение техник гуаша и вакуумной терапии.'
-        },
-        minMin: 90,
-        maxMin: 120,
-        price: 260,
-        discount: 0
-      },
-      {
-        id: 's_1797640557730',
-        names: {
-          ka: 'ჰიჯამა',
-          en: 'Hijama',
-          ru: 'Хиджама'
-        },
-        descs: {
-          ka: 'ჰიჯამა გახლავთ ეგრედწოდებული wet cupping. პროცედურა ტარდება ერთჯერადი ქილების გამოყენებით და ჰიგიენური ნორმების სრული დაცვით.',
-          en: 'Hijama is the so-called wet cupping. The procedure is carried out using disposable cups and in full compliance with hygienic standards.',
-          ru: 'Хиджама — это так называемый Wet cupping. Процедура проводится с использованием одноразовых банок и в полном соответствии с гигиеническими нормами.'
-        },
-        minMin: 30,
-        maxMin: 45,
-        price: 150,
-        discount: 0
-      },
-      {
-        id: 's_1797640838697',
-        names: {
-          ka: 'ზედა ტანი ექსტრა დროით',
-          en: 'Upper body EXTRA',
-          ru: 'Upper body EXTRA'
-        },
-        descs: {
-          ka: 'ზედა ტანის სტანდარტულ პროცედურას + 30 წთ დრო. პროცედურა საჭიროა თუ პაიენტს აქვს ბევრი პრობლემტური ზონა და საჭიროებს დეტალურ და ხანგძლივ დამუშავებას.',
-          en: 'Standard upper-body procedure + 30 minutes. This procedure is indicated if the patient has multiple problem areas that require detailed and extended treatment.',
-          ru: 'Стандартная процедура для верхней части тела + 30 минут. Процедура необходима, если у пациента много проблемных зон и требуется детальное и длительное подрободка.'
-        },
-        minMin: 60,
-        maxMin: 90,
-        price: 200,
-        discount: 0
-      },
-      {
-        id: 's_1797640889625',
-        names: {
-          ka: 'კონსულტაცია',
-          en: 'Consultation',
-          ru: 'Консультация'
-        },
-        descs: {
-          ka: '',
-          en: '',
-          ru: ''
-        },
-        minMin: 30,
-        maxMin: 30,
-        price: 50,
-        discount: 0
-      }
+      { id: 's_1', names: { ka: 'ზედა ტანი', en: 'Upper body', ru: 'Верхнее тело' }, descs: { ka: '', en: '', ru: '' }, minMin: 45, maxMin: 60, price: 150, discount: 0 },
+      { id: 's_2', names: { ka: 'ქვედა ტანი', en: 'Lower body', ru: 'Ноги' }, descs: { ka: '', en: '', ru: '' }, minMin: 45, maxMin: 60, price: 130, discount: 0 },
+      { id: 's_3', names: { ka: 'სრული სხეული', en: 'Full body', ru: 'Всё тело' }, descs: { ka: '', en: '', ru: '' }, minMin: 90, maxMin: 120, price: 260, discount: 0 },
+      { id: 's_4', names: { ka: 'ჰიჯამა', en: 'Hijama', ru: 'Хиджама' }, descs: { ka: '', en: '', ru: '' }, minMin: 30, maxMin: 45, price: 150, discount: 0 },
+      { id: 's_5', names: { ka: 'ზედა ტანი ექსტრა დროით', en: 'Upper body EXTRA', ru: 'Upper body EXTRA' }, descs: { ka: '', en: '', ru: '' }, minMin: 60, maxMin: 90, price: 200, discount: 0 },
+      { id: 's_6', names: { ka: 'კონსულტაცია', en: 'Consultation', ru: 'Консультация' }, descs: { ka: '', en: '', ru: '' }, minMin: 30, maxMin: 30, price: 50, discount: 0 }
     ];
 
-    let state = {
-      services: JSON.parse(JSON.stringify(DEFAULT_SERVICES)),
-      bookings: [
-        {
-          id: 'b_1797641460387',
-          type: 'client',
-          date: '2026-12-19',
-          startTime: '17:00',
-          occupiedSlots: ['17:00', '17:30'],
-          serviceId: 's_1797639930873',
-          serviceName: 'ზედა ტანი',
-          price: 150,
-          paid: 150,
-          clientName: 'დს სა',
-          clientPhone: '+995574509932',
-          createdAt: '2026-12-19T12:00:00.000Z'
-        }
-      ],
-      daysOff: []
-    };
-
+    let state = { services: JSON.parse(JSON.stringify(DEFAULT_SERVICES)), bookings: [], daysOff: [] };
     let clientLang = localStorage.getItem('arabuli_lang') || 'ka';
     let currentMode = 'client';
     let adminUnlocked = false;
     let selectedStartTime = null;
-    let lastBookingId = null;
-    let rescheduleBookingId = null;
-    let modalSlotContext = { date: null, startTime: null, tab: 'client' };
-    let selectedDetailId = null;
-    let financePreset = 'today';
+    let pendingBooking = null;
 
-    const MY_TOKENS_KEY = 'arabuli_therapy_tokens_v4';
-    function loadMyTokens() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(MY_TOKENS_KEY));
-        return Array.isArray(raw) ? raw : [];
-      } catch (e) { return []; }
-    }
-    function saveMyTokens() {
-      try { localStorage.setItem(MY_TOKENS_KEY, JSON.stringify(myTokens)); } catch (e) {}
-    }
-    function generateManageToken() {
-      return 'm_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-    }
-    let myTokens = loadMyTokens();
-
-    // =========================================================================
-    // UTILITIES
-    // =========================================================================
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
-    }
-    function timeToMinutes(t) {
-      const [h, m] = String(t || '00:00').split(':').map(Number);
-      return (h || 0) * 60 + (m || 0);
     }
     function todayISO() {
       const d = new Date();
@@ -735,11 +318,63 @@
       const dt = new Date(y, m - 1, d + days);
       return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
     }
-    function blockSlotsCount(maxMin) {
-      return Math.max(1, Math.ceil((Number(maxMin) || 60) / 30));
+    function timeToMinutes(t) {
+      const [h, m] = String(t || '00:00').split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
     }
-    function isDayOff(date) {
-      return Array.isArray(state.daysOff) && state.daysOff.includes(date);
+    function minutesToTime(min) {
+      const h = Math.floor(min / 60);
+      const m = min % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+    function getMinAllowedDateISO() {
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      return nowMin >= 12 * 60 ? addDaysISO(todayISO(), 1) : todayISO();
+    }
+    function getEarliestStartMinutesForDate(dateISO) {
+      const baseStart = 12 * 60; // 12:00
+      if (dateISO !== todayISO()) return baseStart;
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      // 10:00-დან 12:00-მდე გაკეთებულ ჯავშანზე დღეს 14:00-მდე არ დაჯავშნოს
+      if (nowMin >= 10 * 60 && nowMin < 12 * 60) return 14 * 60;
+      return baseStart;
+    }
+    function getSelectedServiceDurationMin() {
+      const svcId = document.getElementById('clientService')?.value || '';
+      const svc = (state.services || []).find(s => String(s.id) === String(svcId));
+      return svc ? Math.max(30, Number(svc.maxMin) || 60) : 60;
+    }
+    function isSlotAvailable(dateISO, startMin, durationMin) {
+      const closingMin = 22 * 60; // 22:00
+      const earliestMin = getEarliestStartMinutesForDate(dateISO);
+      if (startMin < earliestMin) return { ok: false, reason: 'cutoff' };
+      if (startMin + durationMin > closingMin) return { ok: false, reason: 'closing' };
+      const endMin = startMin + durationMin;
+      const bookings = (state.bookings || []).filter(b => b && b.date === dateISO);
+      for (const b of bookings) {
+        const bStart = timeToMinutes(b.startTime);
+        const bEnd = bStart + (Number(b.durationMin) || 60);
+        if (startMin < bEnd && endMin > bStart) return { ok: false, reason: 'busy' };
+      }
+      return { ok: true };
+    }
+    function getAvailableSlotsForDate(dateISO, durationMin) {
+      const slots = [];
+      if (isDayOff(dateISO)) return slots;
+      const earliestMin = getEarliestStartMinutesForDate(dateISO);
+      const closingMin = 22 * 60;
+      for (let m = earliestMin; m + durationMin <= closingMin; m += 30) {
+        if (isSlotAvailable(dateISO, m, durationMin).ok) slots.push(m);
+      }
+      return slots;
+    }
+    function isDayOff(date) { return Array.isArray(state.daysOff) && state.daysOff.includes(date); }
+    function getEffectivePrice(service) {
+      const base = Number(service.price) || 0;
+      const disc = Number(service.discount) || 0;
+      return (disc > 0 && disc < 100) ? Math.round(base * (1 - disc / 100)) : base;
     }
     function showToast(msg, type = 'info') {
       const c = document.getElementById('toastContainer');
@@ -750,18 +385,10 @@
       el.textContent = msg;
       c.appendChild(el);
       requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
-      setTimeout(() => {
-        el.classList.add('opacity-0');
-        setTimeout(() => el.remove(), 250);
-      }, 3200);
+      setTimeout(() => { el.classList.add('opacity-0'); setTimeout(() => el.remove(), 250); }, 3200);
     }
 
-    // =========================================================================
-    // CLOUD SYNC (FIREBASE)
-    // =========================================================================
-    function saveLocal() {
-      try { localStorage.setItem('arabuli_state_v2', JSON.stringify(state)); } catch (e) {}
-    }
+    function saveLocal() { try { localStorage.setItem('arabuli_state_v2', JSON.stringify(state)); } catch (e) {} }
     function loadLocal() {
       try {
         const raw = localStorage.getItem('arabuli_state_v2');
@@ -773,48 +400,22 @@
         }
       } catch (e) {}
     }
-    async function saveToCloud() {
-      saveLocal();
-      try {
-        const res = await fetch(FIREBASE_DB_URL, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(state)
-        });
-        if (!res.ok) throw new Error('Cloud write failed');
-        updateSyncBadge(true);
-      } catch (e) {
-        updateSyncBadge(false);
-      }
-    }
-    async function syncFromCloud(showMsg = false) {
+    async function syncFromCloud() {
       try {
         const res = await fetch(FIREBASE_DB_URL + '?t=' + Date.now());
-        if (!res.ok) throw new Error('Cloud read failed');
+        if (!res.ok) throw new Error('err');
         const data = await res.json();
         if (data && typeof data === 'object') {
-          const isOldDefaults =
-            Array.isArray(data.services) &&
-            data.services.length <= 2 &&
-            data.services.some(s => s.id === 'svc1' || s.id === 'svc2' || s.id === 's1' || s.id === 's2');
-
-          if (isOldDefaults) {
-            state.services = JSON.parse(JSON.stringify(DEFAULT_SERVICES));
-            saveToCloud();
-          } else {
-            state.services = Array.isArray(data.services) && data.services.length ? data.services : state.services;
-          }
+          const customActive = state.services.find(s => s.id === 'svc_custom_active');
+          state.services = Array.isArray(data.services) && data.services.length ? data.services : state.services;
+          if (customActive && !state.services.some(s => s.id === 'svc_custom_active')) state.services.unshift(customActive);
           state.bookings = Array.isArray(data.bookings) ? data.bookings : state.bookings;
           state.daysOff = Array.isArray(data.daysOff) ? data.daysOff : [];
           saveLocal();
           renderAll();
         }
         updateSyncBadge(true);
-        if (showMsg) showToast('ბაზა განახლდა', 'success');
-      } catch (e) {
-        updateSyncBadge(false);
-        if (showMsg) showToast('ვერ მოხერხდა ბაზასთან კავშირი', 'error');
-      }
+      } catch (e) { updateSyncBadge(false); }
     }
     function updateSyncBadge(ok) {
       const dot = document.getElementById('syncStatusDot');
@@ -823,865 +424,762 @@
       if (txt) txt.textContent = ok ? 'ონლაინ ბაზა აქტიურია' : 'ოფლაინ რეჟიმი';
     }
 
-    // =========================================================================
-    // LANGUAGE
-    // =========================================================================
-    function openLangModal() {
-      const m = document.getElementById('langModal');
-      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
-    }
-    function closeLangModal() {
-      const m = document.getElementById('langModal');
-      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
-    }
-    function chooseLanguage(lang) {
-      clientLang = lang;
-      localStorage.setItem('arabuli_lang', lang);
-      closeLangModal();
-      applyClientLanguage();
-      renderAll();
-    }
+    function openLangModal() { const m = document.getElementById('langModal'); if (m) { m.classList.remove('hidden'); m.classList.add('flex'); } }
+    function closeLangModal() { const m = document.getElementById('langModal'); if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } }
+    function chooseLanguage(lang) { clientLang = lang; localStorage.setItem('arabuli_lang', lang); closeLangModal(); applyClientLanguage(); renderAll(); }
     function applyClientLanguage() {
       const t = I18N[clientLang] || I18N.ka;
       const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-      set('langBtn', clientLang.toUpperCase());
-      set('lblService', t.step1);
-      set('lblDate', t.date);
-      set('lblClientTimeInput', t.timeInputLabel);
-      set('lblSuggestionsTitle', t.suggestionsTitle);
-      set('lblName', t.name);
-      set('lblPhone', t.phone);
-      set('lblIntlPhone', t.intlPhone);
-      set('lblPhoneHint', t.phoneHint);
-      set('lblSuccessPhoneEdit', t.successPhoneEdit);
-      set('successPhoneWarning', t.phoneWarning);
-      set('btnEditBooking', t.btnEditBooking);
-      set('btnFinishBooking', t.btnFinishBooking);
-      set('lblComment', t.commentLabel);
-      const commentInp = document.getElementById('clientComment');
-      if (commentInp) commentInp.placeholder = t.commentPlaceholder;
-      set('lblActiveBookingsTitle', t.activeTitle);
-      set('lblActiveBookingsBadge', t.activeBadge);
-      set('lblReschedulePrefix', t.reschedulePrefix);
-      set('btnCancelReschedule', t.btnCancelVisit);
-      const nameInp = document.getElementById('clientName');
-      if (nameInp) nameInp.placeholder = t.namePlaceholder;
-      populateClientServices();
-      updateBookButton();
+      set('langBtn', clientLang.toUpperCase()); set('lblService', t.step1); set('lblCustomProcedure', t.customProcedureBtn);
+      set('lblDate', t.date); set('lblClientTimeInput', t.timeInputLabel); set('lblSuggestionsTitle', t.suggestionsTitle);
+      set('lblName', t.name); set('lblPhone', t.phone); set('lblIntlPhone', t.intlPhone); set('lblPhoneHint', t.phoneHint);
+      set('lblComment', t.commentLabel); set('btnBook', t.bookBtn);
+      const commentInp = document.getElementById('clientComment'); if (commentInp) commentInp.placeholder = t.commentPlaceholder;
+      const nameInp = document.getElementById('clientName'); if (nameInp) nameInp.placeholder = t.namePlaceholder;
     }
 
-    // =========================================================================
-    // ADMIN AUTH & MODE
-    // =========================================================================
+    function populateClientServices() {
+      const select = document.getElementById('clientService');
+      if (!select) return;
+      const t = I18N[clientLang] || I18N.ka;
+      const prev = select.value;
+      const options = [`<option value="">${escapeHtml(t.selectServicePlaceholder)}</option>`];
+      (state.services || []).forEach(svc => {
+        const name = (svc.names && (svc.names[clientLang] || svc.names.ka)) || svc.id;
+        options.push(`<option value="${escapeHtml(svc.id)}">${escapeHtml(name)} (${getEffectivePrice(svc)} ₾)</option>`);
+      });
+      select.innerHTML = options.join('');
+      if (prev && (state.services || []).some(s => String(s.id) === String(prev))) select.value = prev;
+      onClientServiceChange();
+    }
+    function onClientServiceChange() {
+      const select = document.getElementById('clientService');
+      const svc = (state.services || []).find(s => String(s.id) === String(select?.value || ''));
+      const meta = document.getElementById('serviceMeta');
+      if (!svc) { if (meta) meta.classList.add('hidden'); renderSuggestedSlots(); validateSelectedTime(); updateBookButton(); return; }
+      const t = I18N[clientLang] || I18N.ka;
+      document.getElementById('serviceDurationBadge').textContent = svc.minMin === svc.maxMin ? `${svc.maxMin} ${t.minUnit}` : `${svc.minMin}–${svc.maxMin} ${t.minUnit}`;
+      document.getElementById('servicePriceBadge').textContent = `${getEffectivePrice(svc)} ₾`;
+      if (meta) meta.classList.remove('hidden');
+      renderSuggestedSlots();
+      validateSelectedTime();
+      updateBookButton();
+    }
+    function populateClientTimeOptions(dateISO) {
+      const timeSel = document.getElementById('clientTimeInput');
+      if (!timeSel) return;
+      const earliestMin = getEarliestStartMinutesForDate(dateISO);
+      const maxStartMin = 21 * 60; // 21:00
+      const prev = selectedStartTime || timeSel.value || '';
+      const opts = ['<option value="">— აირჩიეთ დრო —</option>'];
+      for (let m = Math.max(12 * 60, earliestMin); m <= maxStartMin; m += 30) {
+        const val = minutesToTime(m);
+        opts.push(`<option value="${val}">${val}</option>`);
+      }
+      timeSel.innerHTML = opts.join('');
+      if (prev && Array.from(timeSel.options).some(o => o.value === prev)) {
+        timeSel.value = prev;
+        selectedStartTime = prev;
+      } else {
+        timeSel.value = '';
+        selectedStartTime = null;
+      }
+    }
+    function onClientDateChange() {
+      const dateInp = document.getElementById('clientDate');
+      const minD = getMinAllowedDateISO();
+      if (dateInp) {
+        dateInp.min = minD;
+        dateInp.max = addDaysISO(minD, 14);
+        if (!dateInp.value || dateInp.value < minD) dateInp.value = minD;
+      }
+      const dateVal = dateInp?.value || minD;
+      const dayOff = isDayOff(dateVal);
+      const t = I18N[clientLang] || I18N.ka;
+      const earliestMin = getEarliestStartMinutesForDate(dateVal);
+      const badgeText = dayOff ? t.dayOffBadge : `${minutesToTime(earliestMin)} – 22:00`;
+      document.getElementById('clientDayHoursBadge').textContent = badgeText;
+      document.getElementById('clientDayOffBanner').classList.toggle('hidden', !dayOff);
+
+      const cutoffBanner = document.getElementById('clientCutoffBanner');
+      if (cutoffBanner) {
+        const now = new Date();
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        if (nowMin >= 12 * 60) {
+          cutoffBanner.textContent = '12:00 საათის შემდეგ ჯავშანი შესაძლებელია მხოლოდ მომდევნო დღეზე.';
+          cutoffBanner.classList.remove('hidden');
+        } else if (dateVal === todayISO() && nowMin >= 10 * 60 && nowMin < 12 * 60) {
+          cutoffBanner.textContent = '10:00–12:00 შუალედში გაკეთებულ ჯავშანზე დღეს ხელმისაწვდომია დრო 14:00-დან.';
+          cutoffBanner.classList.remove('hidden');
+        } else {
+          cutoffBanner.classList.add('hidden');
+        }
+      }
+
+      populateClientTimeOptions(dateVal);
+      renderSuggestedSlots();
+      validateSelectedTime();
+      updateBookButton();
+    }
+    function onClientTimeInput() {
+      selectedStartTime = document.getElementById('clientTimeInput')?.value || null;
+      renderSuggestedSlots();
+      validateSelectedTime();
+      updateBookButton();
+    }
+    function renderSuggestedSlots() {
+      const wrap = document.getElementById('clientSuggestedSlots');
+      if (!wrap) return;
+      const dateVal = document.getElementById('clientDate')?.value || getMinAllowedDateISO();
+      const dur = getSelectedServiceDurationMin();
+      const freeSlots = getAvailableSlotsForDate(dateVal, dur);
+
+      if (!freeSlots.length) {
+        wrap.innerHTML = `<span class="text-xs font-semibold text-red-600">ეს დღე დაკავებულია, გთხოვთ აირჩიოთ სხვა დღე.</span>`;
+        return;
+      }
+
+      // ჯერ 14:00–20:00 შუალედში ვეძებთ 2 ერთმანეთისგან დაშორებულ (მინ. 120 წთ) თავისუფალ დროს
+      const primeSlots = freeSlots.filter(m => m >= 14 * 60 && m <= 20 * 60);
+      let picked = [];
+
+      if (primeSlots.length >= 2) {
+        const shuffled = primeSlots.slice().sort(() => Math.random() - 0.5);
+        picked.push(shuffled[0]);
+        const spaced = shuffled.find(m => Math.abs(m - shuffled[0]) >= 120);
+        if (spaced !== undefined) {
+          picked.push(spaced);
+        } else {
+          const other = shuffled.find(m => m !== shuffled[0]);
+          if (other !== undefined) picked.push(other);
+        }
+        picked.sort((a, b) => a - b);
+      }
+
+      // თუ 14:00–20:00 შუალედში საკმარისი არაა, გადავდივართ სხვა თავისუფალ დროებზე
+      if (picked.length < 2) {
+        const fallback = freeSlots.filter(m => !picked.includes(m));
+        if (picked.length === 0) {
+          picked = freeSlots.length === 1 ? [freeSlots[0]] : [freeSlots[0], freeSlots[freeSlots.length - 1]];
+        } else if (fallback.length > 0) {
+          picked.push(fallback[Math.floor(Math.random() * fallback.length)]);
+          picked.sort((a, b) => a - b);
+        }
+      }
+
+      wrap.innerHTML = picked.map(m => {
+        const slot = minutesToTime(m);
+        return `<button type="button" onclick="pickSuggestedSlot('${slot}')" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${selectedStartTime === slot ? 'bg-accent text-white border-accent' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">${slot}</button>`;
+      }).join('');
+    }
+    function validateSelectedTime() {
+      const warnBox = document.getElementById('slotFitWarning');
+      const warnText = document.getElementById('slotFitWarningText');
+      const altWrap = document.getElementById('slotFitAlternatives');
+      if (!warnBox || !warnText || !altWrap) return { ok: true };
+
+      const dateVal = document.getElementById('clientDate')?.value || getMinAllowedDateISO();
+      const timeVal = document.getElementById('clientTimeInput')?.value || selectedStartTime || '';
+      if (!timeVal || isDayOff(dateVal)) {
+        warnBox.classList.add('hidden');
+        return { ok: !isDayOff(dateVal) && Boolean(timeVal) };
+      }
+
+      const startMin = timeToMinutes(timeVal);
+      const dur = getSelectedServiceDurationMin();
+      const check = isSlotAvailable(dateVal, startMin, dur);
+      if (check.ok) {
+        warnBox.classList.add('hidden');
+        return { ok: true };
+      }
+
+      const freeSlots = getAvailableSlotsForDate(dateVal, dur);
+      if (!freeSlots.length) {
+        warnText.textContent = 'ეს დღე სრულად დაკავებულია, გთხოვთ აირჩიოთ სხვა დღე.';
+        altWrap.innerHTML = '';
+        warnBox.classList.remove('hidden');
+        return { ok: false };
+      }
+
+      const before = freeSlots.filter(m => m < startMin).slice(-1);
+      const after = freeSlots.filter(m => m > startMin).slice(0, 1);
+      const alternatives = [...before, ...after];
+
+      if (check.reason === 'cutoff') {
+        warnText.textContent = `არჩეული დრო მიუწვდომელია. დღეს შეგიძლიათ ჩაეწეროთ ${minutesToTime(getEarliestStartMinutesForDate(dateVal))}-დან.`;
+      } else if (check.reason === 'closing') {
+        warnText.textContent = 'არჩეული პროცედურა ვერ ეტევა სამუშაო დღის ბოლომდე (22:00).';
+      } else {
+        warnText.textContent = 'არჩეული დრო დაკავებულია ან პროცედურა ვერ ეტევა. უახლოესი თავისუფალი დროები:';
+      }
+
+      altWrap.innerHTML = alternatives.map(m => {
+        const s = minutesToTime(m);
+        return `<button type="button" onclick="pickSuggestedSlot('${s}')" class="px-2.5 py-1 rounded-lg bg-white border border-red-300 text-red-800 text-xs font-bold hover:bg-red-100">${s}</button>`;
+      }).join('');
+      warnBox.classList.remove('hidden');
+      return { ok: false };
+    }
+    function isPhoneValid(rawPhone) {
+      const intl = Boolean(document.getElementById('intlPhoneToggle')?.checked);
+      const val = String(rawPhone || '').trim();
+      if (!intl) {
+        if (!val.startsWith('+995')) return false;
+        const localDigits = val.slice(4).replace(/\D/g, '');
+        return localDigits.length === 9;
+      }
+      return val.replace(/\D/g, '').length >= 8;
+    }
+
+    function guardPhonePrefixKey(e) {
+      if (document.getElementById('intlPhoneToggle')?.checked) return;
+      if (e.target.selectionStart <= 5 && (e.key === 'Backspace' || e.key === 'ArrowLeft')) e.preventDefault();
+    }
+    function keepCursorAfterPrefix() {
+      if (document.getElementById('intlPhoneToggle')?.checked) return;
+      const inp = document.getElementById('clientPhone');
+      if (inp && inp.selectionStart < 5) inp.setSelectionRange(5, 5);
+    }
+    function onIntlPhoneToggle() {
+      const inp = document.getElementById('clientPhone');
+      if (inp && !document.getElementById('intlPhoneToggle')?.checked && !inp.value.startsWith('+995 ')) inp.value = '+995 ';
+      updateBookButton();
+    }
+    function handleClientPhoneInput() {
+      const inp = document.getElementById('clientPhone');
+      if (inp && !document.getElementById('intlPhoneToggle')?.checked && !inp.value.startsWith('+995 ')) inp.value = '+995 ';
+      updateBookButton();
+    }
+    function updateBookButton() {
+      const btn = document.getElementById('btnBook');
+      if (!btn) return;
+      const svcId = document.getElementById('clientService')?.value || '';
+      const dateVal = document.getElementById('clientDate')?.value || '';
+      const timeVal = document.getElementById('clientTimeInput')?.value || selectedStartTime || '';
+      const nameVal = (document.getElementById('clientName')?.value || '').trim();
+      const phoneVal = document.getElementById('clientPhone')?.value || '';
+      const timeOk = timeVal ? isSlotAvailable(dateVal, timeToMinutes(timeVal), getSelectedServiceDurationMin()).ok : false;
+      btn.disabled = !(svcId && dateVal && timeVal && timeOk && !isDayOff(dateVal) && nameVal.length >= 2 && isPhoneValid(phoneVal));
+    }
+
+    function submitClientBooking() {
+      const svcId = document.getElementById('clientService')?.value || '';
+      const svc = (state.services || []).find(s => String(s.id) === String(svcId));
+      const dateVal = document.getElementById('clientDate')?.value || '';
+      const timeVal = document.getElementById('clientTimeInput')?.value || selectedStartTime || '';
+      const nameVal = (document.getElementById('clientName')?.value || '').trim();
+      const phoneVal = (document.getElementById('clientPhone')?.value || '').trim();
+      const commentVal = (document.getElementById('clientComment')?.value || '').trim();
+      if (!svc || !dateVal || !timeVal || !nameVal || !isPhoneValid(phoneVal)) {
+        showToast('გთხოვთ შეავსოთ სახელი/გვარი და სწორი ტელეფონის ნომერი (+995 შემდეგ 9 ციფრი)', 'error');
+        return;
+      }
+      const svcName = (svc.names && (svc.names[clientLang] || svc.names.ka)) || svc.id;
+      const durText = svc.minMin === svc.maxMin ? `${svc.maxMin} წთ` : `${svc.minMin}–${svc.maxMin} წთ`;
+      const priceVal = getEffectivePrice(svc);
+      const isCustom = svc.id === 'svc_custom_active';
+      const customNote = (svc.descs && svc.descs.ka) || '';
+
+      pendingBooking = {
+        id: 'b_' + Date.now(), date: dateVal, startTime: timeVal, durationMin: svc.maxMin,
+        name: nameVal, phone: phoneVal, comment: commentVal, serviceId: svc.id, serviceName: svcName, price: priceVal
+      };
+
+      const box = document.getElementById('confirmDetailsBox');
+      if (box) {
+        box.innerHTML = `
+          <div class="flex justify-between gap-2"><span class="text-slate-500">პროცედურა:</span><strong class="text-slate-900 text-right">${escapeHtml(svcName)}</strong></div>
+          ${isCustom && customNote ? `<div class="text-xs text-slate-600 bg-white rounded-xl p-2 border border-slate-200">${escapeHtml(customNote)}</div>` : ''}
+          <div class="flex justify-between gap-2"><span class="text-slate-500">თარიღი და დრო:</span><strong class="text-slate-900">${escapeHtml(dateVal)} • ${escapeHtml(timeVal)}</strong></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">ხანგრძლივობა:</span><strong class="text-slate-900">${escapeHtml(durText)}</strong></div>
+          <div class="flex justify-between gap-2"><span class="text-slate-500">სახელი და გვარი:</span><strong class="text-slate-900">${escapeHtml(nameVal)}</strong></div>
+          <div class="flex justify-between gap-2 border-t border-slate-200 pt-2"><span class="text-slate-700 font-semibold">ღირებულება:</span><strong class="text-accent text-base font-extrabold">${priceVal} ₾</strong></div>
+        `;
+      }
+      document.getElementById('confirmPhoneInput').value = phoneVal;
+      const modal = document.getElementById('bookingConfirmModal');
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+    function closeBookingConfirmModal() {
+      const modal = document.getElementById('bookingConfirmModal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+    async function confirmAndSaveBooking() {
+      if (!pendingBooking) return;
+      const editedPhone = (document.getElementById('confirmPhoneInput')?.value || '').trim();
+      if (!isPhoneValid(editedPhone)) {
+        showToast('გთხოვთ სწორად მიუთითოთ ნომერი (+995-ის შემდეგ ზუსტად 9 ციფრი)', 'error');
+        return;
+      }
+      pendingBooking.phone = editedPhone;
+      document.getElementById('clientPhone').value = editedPhone;
+      if (!Array.isArray(state.bookings)) state.bookings = [];
+      state.bookings.push(pendingBooking);
+      pendingBooking = null;
+      saveLocal();
+      try {
+        await fetch(FIREBASE_DB_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state) });
+        updateSyncBadge(true);
+      } catch (e) { updateSyncBadge(false); }
+      closeBookingConfirmModal();
+      renderAdminBookings();
+      showToast('ჯავშანი წარმატებით განთავსდა!', 'success');
+    }
+
+    function renderAdminBookings() {
+      const list = document.getElementById('adminBookingsList');
+      const count = document.getElementById('adminBookingsCount');
+      const bookings = Array.isArray(state.bookings) ? state.bookings : [];
+      if (count) count.textContent = String(bookings.length);
+      if (!list) return;
+      if (!bookings.length) {
+        list.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">ჯერ არცერთი ჯავშანი არ არის.</div>`;
+        return;
+      }
+      list.innerHTML = bookings.slice().reverse().map(b => `
+        <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="space-y-0.5">
+            <div class="font-bold text-slate-900">${escapeHtml(b.name || '—')} <span class="text-xs font-semibold text-slate-500">• ${escapeHtml(b.phone || '')}</span></div>
+            <div class="text-xs text-slate-600">${escapeHtml(b.serviceName || b.serviceId || '')} • ${escapeHtml(b.date || '')} ${escapeHtml(b.startTime || '')}</div>
+            ${b.comment ? `<div class="text-[11px] text-slate-500">${escapeHtml(b.comment)}</div>` : ''}
+          </div>
+          <div class="text-sm font-extrabold text-accent shrink-0">${Number(b.price) || 0} ₾</div>
+        </div>
+      `).join('');
+    }
+
+    function openCustomProcedureModal() {
+      const modal = document.getElementById('customProcedureModal');
+      const frame = document.getElementById('customProcedureFrame');
+      if (frame) frame.srcdoc = buildEmbeddedCustomProcedureHtml();
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+    function closeCustomProcedureModal() {
+      const modal = document.getElementById('customProcedureModal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+
+    function buildEmbeddedCustomProcedureHtml() {
+      const closeTag = '</' + 'script>';
+      const builderData = {
+        front: [
+          { id:'f_del_r', label:'დელტა (მარჯვ.)', short:'დელტა', d:'M328,295 L338,300 L356,305 L372,314 L373,296 L373,271 L367,253 L351,232 L334,230 L319,230 L302,235 L315,244 L320,256 L327,272 Z' },
+          { id:'f_del_l', label:'დელტა (მარცხ.)', short:'დელტა', d:'M162,236 L145,233 L132,233 L116,238 L104,254 L96,280 L96,294 L99,306 L102,317 L112,306 L122,303 L132,299 L141,297 L140,280 L139,266 L146,251 Z' },
+          { id:'f_ch_l',  label:'მკერდი (მარცხ.)', short:'მკერდი', d:'M167,243 L191,243 L218,247 L226,260 L233,289 L233,307 L227,327 L194,338 L160,332 L148,312 L138,301 L142,268 L150,253 Z' },
+          { id:'f_ch_r',  label:'მკერდი (მარჯვ.)', short:'მკერდი', d:'M249,250 L242,270 L242,286 L242,306 L246,316 L253,331 L278,336 L288,336 L306,334 L317,320 L330,305 L322,293 L322,272 L314,264 L305,253 L295,244 L289,240 L274,242 Z' },
+          { id:'f_bi_r',  label:'ბიცეფსი (მარჯვ.)', short:'ბიცეფსი', d:'M333,300 L356,308 L368,317 L375,317 L382,331 L385,352 L385,369 L382,381 L372,391 L353,393 L343,380 L333,365 L326,327 Z' },
+          { id:'f_bi_l',  label:'ბიცეფსი (მარცხ.)', short:'ბიცეფსი', d:'M134,301 L139,315 L142,331 L142,347 L135,373 L127,393 L118,394 L105,398 L94,398 L86,386 L85,375 L84,360 L84,346 L91,324 L99,317 L113,313 Z' },
+          { id:'f_wr_r',  label:'მაჯა (მარჯვ.)', short:'მაჯა', d:'M355,401 L347,418 L353,440 L362,457 L378,494 L391,515 L402,515 L410,508 L418,505 L414,487 L409,455 L403,410 L392,392 L387,383 L377,396 Z' },
+          { id:'f_wr_l',  label:'მაჯა (მარცხ.)', short:'მაჯა', d:'M81,385 L95,402 L107,404 L121,401 L126,407 L125,436 L111,451 L101,471 L93,491 L85,517 L70,516 L52,509 L55,493 L59,456 L60,427 L69,406 Z' },
+          { id:'f_qd_r',  label:'კვადრიცეფსი (მარჯვ.)', short:'კვადრიცეფსი', d:'M300,480 L312,463 L323,491 L326,524 L330,544 L331,585 L334,617 L327,644 L322,667 L314,699 L299,699 L288,703 L278,707 L266,711 L257,701 L252,678 L250,642 L244,618 L244,586 L246,561 L261,543 L268,521 L279,507 Z' },
+          { id:'f_qd_l',  label:'კვადრიცეფსი (მარცხ.)', short:'კვადრიცეფსი', d:'M156,474 L173,487 L184,502 L200,524 L211,545 L225,562 L231,566 L228,587 L227,599 L225,629 L219,667 L219,695 L210,714 L203,710 L194,705 L188,697 L177,697 L170,702 L160,704 L154,692 L143,656 L141,636 L138,590 L141,542 L144,517 Z' }
+        ],
+        back: [
+          { id:'b_neck',  label:'კისერი', short:'კისერი', d:'M242,156 L242,182 L242,197 L267,196 L287,197 L303,199 L315,201 L312,189 L309,173 L311,154 L298,162 L289,160 L277,163 L273,162 L266,160 Z' },
+          { id:'b_tr_r',  label:'ტრაპეცია (მარჯვ.)', short:'ტრაპეცია', d:'M285,200 L305,202 L316,203 L338,212 L352,222 L369,225 L359,237 L350,239 L342,248 L328,249 L322,263 L314,274 L309,292 L308,312 L306,326 L300,337 L295,346 L284,353 L279,361 L277,332 L277,315 L276,289 L276,269 L276,241 L283,219 Z' },
+          { id:'b_tr_l',  label:'ტრაპეცია (მარცხ.)', short:'ტრაპეცია', d:'M265,204 L267,216 L270,225 L270,229 L272,249 L271,271 L271,290 L271,318 L272,340 L272,350 L272,361 L257,343 L249,328 L240,320 L237,300 L237,282 L237,264 L236,259 L232,250 L224,245 L214,242 L203,237 L194,229 L192,229 L188,226 L204,218 L216,215 L226,208 L239,206 L248,203 Z' },
+          { id:'b_lat_l', label:'უგანიერესი (მარცხ.)', short:'უგანიერესი', d:'M173,291 L183,279 L198,271 L210,263 L218,258 L226,274 L226,296 L226,309 L231,318 L236,323 L247,342 L255,351 L261,360 L264,371 L256,384 L250,399 L242,409 L231,412 L226,415 L213,411 L207,405 L195,389 L192,371 L182,340 L182,319 Z' },
+          { id:'b_lat_r', label:'უგანიერესი (მარჯვ.)', short:'უგანიერესი', d:'M318,310 L322,289 L323,271 L332,259 L339,259 L352,269 L365,275 L371,286 L377,288 L374,309 L370,325 L370,335 L367,346 L363,368 L357,387 L347,399 L341,408 L335,412 L322,411 L310,411 L300,398 L292,392 L289,378 L287,368 L288,362 L297,350 L305,336 L311,327 Z' },
+          { id:'b_low',   label:'წელი', short:'წელი', d:'M201,411 L213,419 L226,419 L233,419 L239,413 L245,410 L254,404 L256,398 L259,388 L266,377 L280,375 L288,389 L288,396 L295,400 L305,407 L315,414 L327,414 L337,413 L342,410 L348,402 L352,426 L352,437 L352,447 L351,459 L336,451 L328,452 L318,457 L313,461 L299,464 L299,470 L288,476 L286,477 L280,477 L269,478 L266,478 L256,471 L249,467 L237,458 L219,454 L213,454 L204,457 L195,465 L201,435 Z' },
+          { id:'b_pir_r', label:'მსხლისებრი (მარჯვ.)', short:'მსხლისებრი', d:'M286,482 L301,475 L310,463 L325,456 L340,455 L355,455 L360,471 L361,487 L364,500 L364,505 L346,491 L334,487 L321,481 L309,481 Z' },
+          { id:'b_pir_l', label:'მსხლისებრი (მარცხ.)', short:'მსხლისებრი', d:'M248,475 L230,461 L216,461 L206,461 L196,466 L196,479 L194,489 L191,502 L191,516 L202,502 L213,491 L220,480 L229,480 Z' },
+          { id:'b_glute', label:'საჯდომი', short:'საჯდომი', d:'M263,480 L278,480 L287,484 L301,484 L321,484 L339,490 L355,503 L362,516 L362,533 L359,554 L348,570 L327,577 L308,579 L297,575 L287,569 L281,553 L281,532 L279,517 L279,502 L275,500 L273,514 L272,520 L272,542 L271,562 L262,566 L250,575 L238,573 L222,573 L203,574 L192,557 L191,547 L189,528 L193,518 L206,503 L218,487 L235,479 L246,479 Z' },
+          { id:'b_hm_r',  label:'ბარძაყის ბიც. (მარჯვ.)', short:'ბარძ. ბიც.', d:'M287,574 L304,581 L320,582 L340,578 L357,569 L365,563 L372,561 L372,575 L372,588 L370,627 L369,648 L364,675 L360,696 L356,710 L356,724 L357,740 L342,719 L333,718 L318,722 L309,728 L305,746 L297,717 L293,696 L290,645 L282,613 Z' },
+          { id:'b_hm_l',  label:'ბარძაყის ბიც. (მარცხ.)', short:'ბარძ. ბიც.', d:'M265,570 L243,579 L214,579 L194,574 L182,568 L182,587 L182,612 L182,634 L182,658 L191,669 L192,698 L192,719 L192,736 L198,721 L211,716 L222,717 L231,718 L240,728 L245,740 L248,745 L253,725 L259,697 L261,649 L269,621 Z' },
+          { id:'b_cf_r',  label:'წვივი (მარჯვ.)', short:'წვივი', d:'M321,730 L333,741 L342,726 L358,738 L363,764 L365,814 L358,832 L355,845 L330,826 L318,841 L309,852 L303,836 L297,799 L297,784 L303,755 Z' },
+          { id:'b_cf_l',  label:'წვივი (მარცხ.)', short:'წვივი', d:'M220,723 L229,719 L243,741 L249,756 L249,798 L248,816 L251,825 L237,851 L225,835 L218,822 L203,833 L193,838 L191,817 L186,797 L186,776 L186,751 L192,733 L210,723 Z' },
+          { id:'b_tc_r',  label:'ტრიცეფსი (მარჯვ.)', short:'ტრიცეფსი', d:'M381,293 L401,299 L415,305 L423,328 L427,348 L428,370 L425,392 L412,388 L402,393 L395,400 L385,390 L376,370 L374,344 L376,313 Z' },
+          { id:'b_tc_l',  label:'ტრიცეფსი (მარცხ.)', short:'ტრიცეფსი', d:'M172,293 L151,298 L134,309 L129,327 L127,351 L123,366 L123,384 L123,402 L133,401 L146,396 L151,399 L156,403 L161,393 L167,385 L172,366 L179,354 L179,344 L179,319 Z' },
+          { id:'b_rd_r',  label:'უკანა დელტა (მარჯვ.)', short:'უკ. დელტა', d:'M342,250 L367,236 L376,229 L391,229 L406,243 L413,266 L415,273 L415,288 L414,300 L391,287 L377,280 Z' },
+          { id:'b_rd_l',  label:'უკანა დელტა (მარცხ.)', short:'უკ. დელტა', d:'M175,230 L155,239 L140,256 L140,267 L136,289 L138,301 L164,288 L179,282 L198,267 L213,253 L195,239 Z' }
+        ]
+      };
+      const jsonData = JSON.stringify(builderData).replace(/</g, '\\u003c');
+      return `<!doctype html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com">${closeTag}
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; }
+    .anatomy-stage { position: relative; width: 100%; max-width: 310px; aspect-ratio: 1 / 2; overflow: hidden; border-radius: 1rem; background: #fff; }
+    .anatomy-photo { position: absolute; top: 0; height: 100%; width: 200%; max-width: none; object-fit: fill; pointer-events: none; }
+    .anatomy-photo-front { left: -100%; }
+    .anatomy-photo-back { left: 0%; }
+    .anatomy-overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .muscle-part { fill: transparent; stroke: transparent; cursor: pointer; transition: fill .15s ease, stroke .15s ease; }
+    .muscle-part:hover { fill: rgba(15,118,110,.22); stroke: rgba(15,118,110,.85); stroke-width: 2; }
+    .muscle-lvl-1 { fill: rgba(251,146,60,.62) !important; stroke: #ea580c !important; stroke-width: 2 !important; }
+    .muscle-lvl-2 { fill: rgba(239,68,68,.68) !important; stroke: #dc2626 !important; stroke-width: 2 !important; }
+    .muscle-lvl-3 { fill: rgba(153,27,27,.82) !important; stroke: #7f1d1d !important; stroke-width: 2.2 !important; }
+    .cup-mark-group { pointer-events: none; }
+  </style>
+</head>
+<body class="p-3 sm:p-4 space-y-3">
+  <div class="max-w-5xl mx-auto space-y-3">
+    <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-sm sm:text-base font-extrabold text-slate-900">შექმენი შენზე მორგებული პროცედურა</div>
+        <button type="button" onclick="parent.postMessage({type:'ARABULI_CLOSE_CUSTOM_MODAL'},'*')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">← მთავარ გვერდზე</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+        <div class="rounded-xl bg-orange-50 border border-orange-300 p-2"><div class="font-bold text-orange-900">1× სტანდარტული დამუშავება</div><div class="text-orange-800">არ მაქვს პრობლემა, უბრალოდ მსურს დამუშავება</div></div>
+        <div class="rounded-xl bg-red-50 border border-red-300 p-2"><div class="font-bold text-red-900">2× კარგი დამუშავება</div><div class="text-red-800">მაწუხებს პერიოდულად ან მაქვს მსუბუქი დისკომფორტი</div></div>
+        <div class="rounded-xl bg-rose-100 border border-red-800 p-2"><div class="font-bold text-red-950">3× დეტალური დამუშავება</div><div class="text-red-900">არის აქტიური პრობლემა, მსურს დიდი ყურადღების გამახვილება</div></div>
+      </div>
+      <select id="tplSelect" onchange="applyTpl(this.value)" class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs sm:text-sm font-bold text-slate-900">
+        <option value="">— აირჩიე პროცედურა (ან მონიშნე ხელით) —</option>
+        <option value="upper">ზედა ტანი</option>
+        <option value="lower">ქვედა ტანი</option>
+        <option value="vacuum">ვაკუუმ თერაპია (20 წთ • 80 ₾)</option>
+        <option value="neck_seg">კისრის სეგმენტი (100 ₾)</option>
+        <option value="lowback_seg">წელის სეგმენტი (150 ₾)</option>
+      </select>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+      <div class="md:col-span-7 bg-white border border-slate-200 rounded-2xl p-3 space-y-2.5">
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button id="btnF" type="button" onclick="setSide('front')" class="py-2 rounded-lg text-xs font-bold bg-teal-700 text-white">წინა მხარე</button>
+          <button id="btnB" type="button" onclick="setSide('back')" class="py-2 rounded-lg text-xs font-bold text-slate-600">უკანა მხარე</button>
+        </div>
+        <div class="flex justify-center bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+          <div id="stageFront" class="anatomy-stage">
+            <img src="https://i.imgur.com/m8BZJcp.jpeg" class="anatomy-photo anatomy-photo-front" alt="Front" />
+            <svg id="svgFront" viewBox="0 0 512 1024" class="anatomy-overlay"></svg>
+          </div>
+          <div id="stageBack" class="hidden anatomy-stage">
+            <img src="https://i.imgur.com/m8BZJcp.jpeg" class="anatomy-photo anatomy-photo-back" alt="Back" />
+            <svg id="svgBack" viewBox="0 0 512 1024" class="anatomy-overlay"></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="md:col-span-5 bg-white border border-slate-200 rounded-2xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">არჩეული ზონები</h3>
+          <button type="button" onclick="clearAll()" class="text-xs font-semibold text-red-600">გასუფთავება</button>
+        </div>
+        <div id="selList" class="space-y-2 max-h-80 overflow-y-auto text-xs text-slate-500">დააჭირეთ ზონას ან აირჩიეთ პროცედურა.</div>
+        <div class="rounded-xl bg-teal-50 border border-teal-200 p-3 space-y-1 text-sm">
+          <div class="flex justify-between"><span>დრო:</span><strong id="totMin">0 წთ</strong></div>
+          <div class="flex justify-between"><span>ღირებულება:</span><strong id="totPrice" class="text-teal-800 text-base">0 ₾</strong></div>
+        </div>
+        <button id="btnApply" type="button" disabled onclick="applyCustom()" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-40 text-white font-extrabold text-sm">პროცედურის შექმნა</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const DATA = ${jsonData};
+    const ALL = [...DATA.front, ...DATA.back];
+    let sel = {}, cup = {}, activeTpl = '';
+
+    function parsePts(d) {
+      const nums = (d || '').match(/-?[0-9]+(?:\\.[0-9]+)?/g) || [];
+      const pts = [];
+      for (let i = 0; i < nums.length - 1; i += 2) pts.push({ x: parseFloat(nums[i]), y: parseFloat(nums[i + 1]) });
+      return pts;
+    }
+
+    function renderCuppingMarks() {
+      document.querySelectorAll('.cup-mark-group').forEach(e => e.remove());
+      document.querySelectorAll('.cup-clip-def').forEach(e => e.remove());
+      const ns = 'http://www.w3.org/2000/svg';
+      Object.keys(cup).forEach(id => {
+        const z = ALL.find(x => x.id === id);
+        const svg = document.getElementById(id.startsWith('f_') ? 'svgFront' : 'svgBack');
+        if (!z || !svg) return;
+        const pts = parsePts(z.d);
+        if (pts.length < 3) return;
+        const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+        const minX = Math.min(...xs), maxX = Math.max(...xs);
+        const minY = Math.min(...ys), maxY = Math.max(...ys);
+        const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+        const area = Math.max(24, maxX - minX) * Math.max(24, maxY - minY);
+        const radius = Math.max(6.2, Math.min(10.5, Math.sqrt(area) / 16.5));
+        const step = radius * 2.85;
+
+        const isInside = (x, y) => {
+          let inside = false;
+          for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+            const xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
+            const intersect = ((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / ((yj - yi) || 1) + xi);
+            if (intersect) inside = !inside;
+          }
+          return inside;
+        };
+
+        // ზონის კონტურით ჩამოჭრა (clipPath), რომ ქილები არასდროს გასცდეს ზონას
+        let defs = svg.querySelector('defs');
+        if (!defs) {
+          defs = document.createElementNS(ns, 'defs');
+          svg.insertBefore(defs, svg.firstChild);
+        }
+        const clipId = 'clip_' + id;
+        const clip = document.createElementNS(ns, 'clipPath');
+        clip.setAttribute('id', clipId);
+        clip.setAttribute('class', 'cup-clip-def');
+        const clipPath = document.createElementNS(ns, 'path');
+        clipPath.setAttribute('d', z.d);
+        clip.appendChild(clipPath);
+        defs.appendChild(clip);
+
+        const g = document.createElementNS(ns, 'g');
+        g.setAttribute('class', 'cup-mark-group');
+        g.setAttribute('clip-path', 'url(#' + clipId + ')');
+        const placed = [];
+        const rows = Math.max(1, Math.floor((maxY - minY) / step) + 1);
+        const cols = Math.max(1, Math.floor((maxX - minX) / step) + 1);
+        const startY = cy - ((rows - 1) * step) / 2;
+        const startX = cx - ((cols - 1) * step) / 2;
+
+        for (let r = 0; r < rows; r++) {
+          const y = startY + r * step;
+          const off = (r % 2 === 1) ? step * 0.5 : 0;
+          for (let c = -1; c <= cols; c++) {
+            const x = startX + c * step + off;
+            if (!isInside(x, y)) continue;
+            if (placed.some(p => Math.hypot(p.x - x, p.y - y) < radius * 2.5)) continue;
+            placed.push({ x, y });
+          }
+        }
+        if (!placed.length && isInside(cx, cy)) placed.push({ x: cx, y: cy });
+
+        placed.forEach((p, idx) => {
+          const c = document.createElementNS(ns, 'circle');
+          c.setAttribute('cx', Math.round(p.x));
+          c.setAttribute('cy', Math.round(p.y));
+          c.setAttribute('r', radius.toFixed(1));
+          c.setAttribute('fill', idx % 2 === 0 ? 'rgba(88, 28, 135, 0.80)' : 'rgba(59, 7, 100, 0.86)');
+          c.setAttribute('stroke', '#2e1065');
+          c.setAttribute('stroke-width', '1.8');
+          g.appendChild(c);
+        });
+        svg.appendChild(g);
+      });
+    }
+
+    function applyTpl(val) {
+      activeTpl = val || ''; sel = {}; cup = {};
+      if (val === 'upper') {
+        const backZ = ['ტრაპეცია','უგანიერესი','წელი','მსხლისებრი'];
+        const lightZ = ['დელტა','უკ. დელტა','ბიცეფსი','ტრიცეფსი','მაჯა'];
+        ALL.forEach(z => { if (backZ.includes(z.short)) { sel[z.id] = 2; cup[z.id] = true; } else if (lightZ.includes(z.short)) sel[z.id] = 1; });
+      } else if (val === 'lower') {
+        ALL.forEach(z => { if (z.short === 'კვადრიცეფსი' || z.short === 'ბარძ. ბიც.') sel[z.id] = 2; else if (z.short === 'საჯდომი' || z.short === 'წვივი') sel[z.id] = 1; });
+      } else if (val === 'vacuum') {
+        const vZ = ['მსხლისებრი','წელი','უგანიერესი','ტრაპეცია','უკ. დელტა'];
+        ALL.forEach(z => { if (vZ.includes(z.short)) { sel[z.id] = 1; cup[z.id] = true; } });
+      } else if (val === 'neck_seg') {
+        ALL.forEach(z => { if (z.short === 'კისერი') sel[z.id] = 3; else if (z.short === 'ტრაპეცია') { sel[z.id] = 3; cup[z.id] = true; } });
+      } else if (val === 'lowback_seg') {
+        ALL.forEach(z => { if (z.short === 'წელი' || z.short === 'მსხლისებრი') { sel[z.id] = 3; cup[z.id] = true; } });
+      }
+      render();
+    }
+
+    function calcTotals(ids) {
+      if (activeTpl === 'vacuum') return { rawMin: 20, bookedMin: 30, price: 80 };
+      if (activeTpl === 'neck_seg') return { rawMin: 30, bookedMin: 30, price: 100 };
+      if (activeTpl === 'lowback_seg') return { rawMin: 45, bookedMin: 60, price: 150 };
+
+      const upperSet = new Set(['ტრიცეფსი','ბიცეფსი','დელტა','უკ. დელტა','უგანიერესი','ტრაპეცია','წელი','კისერი','მსხლისებრი','მაჯა','მკერდი']);
+      const frontCupSet = new Set(['მკერდი','დელტა','ბიცეფსი','ტრიცეფსი','მაჯა']);
+      const backCupSet = new Set(['წელი','მსხლისებრი','ტრაპეცია','უგანიერესი','უკ. დელტა','კისერი']);
+      const lowerBackCupSet = new Set(['წვივი','ბარძ. ბიც.','საჯდომი']);
+      const lowerFrontCupSet = new Set(['კვადრიცეფსი']);
+
+      let hasUpper = false, hasLower = false, hasFC = false, hasBC = false, hasLBC = false, hasLFC = false;
+      let uScore = 0, lScore = 0;
+
+      ids.forEach(id => {
+        const z = ALL.find(x => x.id === id);
+        if (!z) return;
+        const lvl = sel[id] || 1;
+        const pts = (z.short === 'წელი' || z.short === 'ტრაპეცია' || z.short === 'საჯდომი' || z.short === 'ბარძ. ბიც.' || z.short === 'კვადრიცეფსი') ? (2 + lvl) : lvl;
+        if (upperSet.has(z.short)) { hasUpper = true; uScore += pts; } else { hasLower = true; lScore += pts; }
+        if (cup[id]) {
+          if (frontCupSet.has(z.short)) hasFC = true;
+          if (backCupSet.has(z.short)) hasBC = true;
+          if (lowerBackCupSet.has(z.short)) hasLBC = true;
+          if (lowerFrontCupSet.has(z.short)) hasLFC = true;
+        }
+      });
+
+      let rawMin = Math.round(uScore * 1.5 + lScore * (45 / 21));
+      if (hasFC) rawMin += 10;
+      if (hasBC) rawMin += 15;
+      if (hasLBC) rawMin += 10;
+      if (hasLFC) rawMin += 10;
+
+      let price = 0;
+      if (rawMin <= 25) { price = 70; }
+      else if (hasUpper && !hasLower) {
+        rawMin = Math.min(90, rawMin);
+        price = rawMin <= 45 ? 100 : rawMin <= 70 ? 150 : 200;
+      } else if (!hasUpper && hasLower) {
+        rawMin = Math.min(90, rawMin);
+        price = rawMin <= 70 ? 130 : 200;
+      } else {
+        rawMin = Math.min(180, rawMin);
+        if (rawMin <= 60) price = 150;
+        else if (rawMin <= 80) price = 200;
+        else if (rawMin <= 120) price = 260;
+        else if (rawMin <= 150) price = 330;
+        else price = 400;
+      }
+      const bookedMin = Math.max(30, Math.ceil(rawMin / 30) * 30);
+      return { rawMin, bookedMin, price };
+    }
+
+    function cycleZone(id) { activeTpl = ''; const n = ((sel[id] || 0) + 1) % 4; if (!n) { delete sel[id]; delete cup[id]; } else sel[id] = n; render(); }
+    function toggleCup(id) { activeTpl = ''; if (cup[id]) delete cup[id]; else cup[id] = true; render(); }
+    function removeItem(id) { activeTpl = ''; delete sel[id]; delete cup[id]; render(); }
+    function clearAll() { activeTpl = ''; sel = {}; cup = {}; document.getElementById('tplSelect').value = ''; render(); }
+    function setSide(s) {
+      const f = s === 'front';
+      document.getElementById('stageFront').classList.toggle('hidden', !f);
+      document.getElementById('stageBack').classList.toggle('hidden', f);
+      document.getElementById('btnF').className = 'py-2 rounded-lg text-xs font-bold ' + (f ? 'bg-teal-700 text-white' : 'text-slate-600');
+      document.getElementById('btnB').className = 'py-2 rounded-lg text-xs font-bold ' + (!f ? 'bg-teal-700 text-white' : 'text-slate-600');
+    }
+
+    function render() {
+      document.querySelectorAll('.muscle-part').forEach(p => {
+        p.classList.remove('muscle-lvl-1','muscle-lvl-2','muscle-lvl-3');
+        const l = sel[p.dataset.id] || 0;
+        if (l) p.classList.add('muscle-lvl-' + l);
+      });
+      renderCuppingMarks();
+      const ids = Object.keys(sel);
+      const selList = document.getElementById('selList');
+      if (!ids.length) {
+        selList.textContent = 'დააჭირეთ ზონას ან აირჩიეთ პროცედურა.';
+        document.getElementById('totMin').textContent = '0 წთ';
+        document.getElementById('totPrice').textContent = '0 ₾';
+        document.getElementById('btnApply').disabled = true;
+        return;
+      }
+      selList.innerHTML = '';
+      ids.forEach(id => {
+        const z = ALL.find(x => x.id === id);
+        if (!z) return;
+        const hasC = !!cup[id];
+        const row = document.createElement('div');
+        row.className = 'rounded-xl bg-slate-50 border border-slate-200 p-2 space-y-1.5';
+
+        const top = document.createElement('div');
+        top.className = 'flex items-center justify-between';
+        const title = document.createElement('span');
+        title.className = 'font-bold text-slate-900';
+        title.textContent = z.label;
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'text-red-600 font-bold px-1.5';
+        delBtn.textContent = '×';
+        delBtn.addEventListener('click', () => removeItem(id));
+        top.appendChild(title);
+        top.appendChild(delBtn);
+
+        const cupBtn = document.createElement('button');
+        cupBtn.type = 'button';
+        cupBtn.className = 'w-full py-1 rounded-lg text-[11px] font-bold ' + (hasC ? 'bg-purple-700 text-white' : 'bg-white border border-purple-200 text-purple-800');
+        cupBtn.textContent = hasC ? '✓ ვაკუუმი / ქილები' : '+ ვაკუუმი / ქილები';
+        cupBtn.addEventListener('click', () => toggleCup(id));
+
+        row.appendChild(top);
+        row.appendChild(cupBtn);
+        selList.appendChild(row);
+      });
+      const tot = calcTotals(ids);
+      document.getElementById('totMin').textContent = tot.rawMin + ' წთ (ჯავშანი: ' + tot.bookedMin + ' წთ)';
+      document.getElementById('totPrice').textContent = tot.price + ' ₾';
+      document.getElementById('btnApply').disabled = false;
+    }
+
+    function applyCustom() {
+      const ids = Object.keys(sel); if (!ids.length) return;
+      const tot = calcTotals(ids);
+      const note = ids.map(id => { const z = ALL.find(x => x.id === id); return z.label + ' (' + sel[id] + '×' + (cup[id] ? ' + ვაკუუმი' : '') + ')'; }).join(', ');
+      parent.postMessage({ type: 'ARABULI_CUSTOM_PROCEDURE', payload: { name: 'ინდივიდუალური პროცედურა', minMin: tot.rawMin, maxMin: tot.bookedMin, price: tot.price, note } }, '*');
+    }
+
+    const ns = 'http://www.w3.org/2000/svg';
+    [['svgFront', DATA.front], ['svgBack', DATA.back]].forEach(([id, list]) => {
+      const svg = document.getElementById(id);
+      list.forEach(z => {
+        const p = document.createElementNS(ns, 'path');
+        p.setAttribute('d', z.d); p.setAttribute('class', 'muscle-part'); p.dataset.id = z.id;
+        p.addEventListener('click', () => cycleZone(z.id));
+        svg.appendChild(p);
+      });
+    });
+    render();
+  ${closeTag}
+</body></html>`;
+    }
+
+    window.addEventListener('message', (event) => {
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'ARABULI_CLOSE_CUSTOM_MODAL' || data.type === 'ARABULI_CLOSE_CUSTOM') {
+        closeCustomProcedureModal();
+      } else if (data.type === 'ARABULI_CUSTOM_PROCEDURE' && data.payload) {
+        const p = data.payload;
+        const customSvc = {
+          id: 'svc_custom_active',
+          names: { ka: p.name || 'ინდივიდუალური პროცედურა', en: p.name || 'Custom Procedure', ru: p.name || 'Индивидуальная процедура' },
+          descs: { ka: p.note || '', en: p.note || '', ru: p.note || '' },
+          minMin: p.minMin || 30,
+          maxMin: p.maxMin || 60,
+          price: Number(p.price) || 0,
+          discount: 0
+        };
+        state.services = [customSvc, ...(state.services || []).filter(s => s.id !== 'svc_custom_active')];
+        populateClientServices();
+        document.getElementById('clientService').value = 'svc_custom_active';
+        if (p.note) document.getElementById('clientComment').value = p.note;
+        onClientServiceChange();
+        closeCustomProcedureModal();
+        showToast('ინდივიდუალური პროცედურა დაემატა', 'success');
+      }
+    });
+
+    function renderAll() { populateClientServices(); onClientDateChange(); renderSuggestedSlots(); updateBookButton(); renderAdminBookings(); }
+
     function isAdminLink() {
-      const path = window.location.pathname || '';
-      const hash = window.location.hash || '';
-      const search = window.location.search || '';
-      return path.includes('112333') || hash.includes('112333') || search.includes('admin=1');
+      const p = window.location.pathname || '', h = window.location.hash || '', s = window.location.search || '';
+      return p.includes('112333') || h.includes('112333') || s.includes('admin=1');
     }
     function openPasscodeModal() {
       const m = document.getElementById('passcodeModal');
-      if (m) {
-        m.classList.remove('hidden');
-        m.classList.add('flex');
-        document.getElementById('passcodeInput').value = '';
-        document.getElementById('passcodeError').classList.add('hidden');
-        setTimeout(() => document.getElementById('passcodeInput').focus(), 100);
-      }
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); document.getElementById('passcodeInput').value = ''; document.getElementById('passcodeError').classList.add('hidden'); }
     }
-    function closePasscodeModal() {
-      const m = document.getElementById('passcodeModal');
-      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
-    }
+    function closePasscodeModal() { const m = document.getElementById('passcodeModal'); if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } }
     function submitPasscode() {
-      const val = document.getElementById('passcodeInput').value.trim();
-      if (val === ADMIN_PASSCODE) {
-        adminUnlocked = true;
-        closePasscodeModal();
+      if (document.getElementById('passcodeInput').value.trim() === ADMIN_PASSCODE) {
+        adminUnlocked = true; closePasscodeModal();
         document.getElementById('adminModeSwitcher').classList.remove('hidden');
         document.getElementById('tabAdmin').classList.remove('hidden');
         setMode('admin');
-      } else {
-        document.getElementById('passcodeError').classList.remove('hidden');
-      }
+      } else document.getElementById('passcodeError').classList.remove('hidden');
     }
     function setMode(mode) {
       if (mode === 'admin' && !adminUnlocked) return;
       currentMode = mode;
       document.getElementById('clientView').classList.toggle('hidden', mode !== 'client');
       document.getElementById('adminView').classList.toggle('hidden', mode !== 'admin');
-      const tc = document.getElementById('tabClient');
-      const ta = document.getElementById('tabAdmin');
-      if (mode === 'admin') {
-        ta.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm';
-        tc.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600';
-      } else {
-        tc.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm';
-        ta.className = (adminUnlocked ? '' : 'hidden ') + 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600';
-      }
-      renderAll();
-    }
-    function setAdminSubTab(tab) {
-      document.getElementById('adminCalendarTab').classList.toggle('hidden', tab !== 'calendar');
-      document.getElementById('adminFinanceTab').classList.toggle('hidden', tab !== 'finance');
-      document.getElementById('adminServicesTab').classList.toggle('hidden', tab !== 'services');
-      const map = { calendar: 'adminSubCal', finance: 'adminSubFin', services: 'adminSubSvc' };
-      Object.entries(map).forEach(([k, id]) => {
-        document.getElementById(id).className = k === tab
-          ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white'
-          : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600';
-      });
-      if (tab === 'calendar') renderIOSCalendar();
-      if (tab === 'finance') renderFinance();
-      if (tab === 'services') renderAdminServices();
-    }
-
-    // =========================================================================
-    // CLIENT LOGIC
-    // =========================================================================
-    function getEffectivePrice(s) {
-      const base = Number(s.price) || 0;
-      const disc = Math.min(99, Math.max(0, Number(s.discount) || 0));
-      return disc > 0 ? Math.round(base * (1 - disc / 100)) : base;
-    }
-    function populateClientServices() {
-      const sel = document.getElementById('clientService');
-      if (!sel) return;
-      const t = I18N[clientLang] || I18N.ka;
-      const prev = sel.value;
-      sel.innerHTML = `<option value="">${escapeHtml(t.selectServicePlaceholder)}</option>` +
-        state.services.map(s => {
-          const name = (s.names && s.names[clientLang]) || (s.names && s.names.ka) || 'Service';
-          const eff = getEffectivePrice(s);
-          const discTag = (Number(s.discount) || 0) > 0 ? ` (-${s.discount}%)` : '';
-          return `<option value="${escapeHtml(s.id)}">${escapeHtml(name)} (${s.maxMin} ${escapeHtml(t.minUnit)} • ${eff} ₾${discTag})</option>`;
-        }).join('');
-      if (prev && state.services.some(s => s.id === prev)) sel.value = prev;
-    }
-    function onClientServiceChange() {
-      const sel = document.getElementById('clientService');
-      const t = I18N[clientLang] || I18N.ka;
-      const svc = state.services.find(s => s.id === (sel ? sel.value : ''));
-      const err = document.getElementById('pickServiceErr');
-      const meta = document.getElementById('serviceMeta');
-      if (err) err.classList.toggle('hidden', Boolean(svc));
-      if (meta) {
-        meta.classList.toggle('hidden', !svc);
-        if (svc) {
-          document.getElementById('serviceDurationBadge').textContent = `⏱ ${svc.maxMin} ${t.minUnit}`;
-          const eff = getEffectivePrice(svc);
-          const disc = Number(svc.discount) || 0;
-          const desc = (svc.descs && svc.descs[clientLang]) || (svc.descs && svc.descs.ka) || '';
-          document.getElementById('servicePriceBadge').innerHTML = disc > 0
-            ? `<span class="line-through opacity-60 mr-1">${svc.price} ₾</span> <span>${eff} ₾ (-${disc}%)</span>`
-            : `₾ ${svc.price}`;
-          document.getElementById('serviceDurationBadge').title = desc;
-        }
-      }
-      renderClientSlots();
-      updateBookButton();
-    }
-    function onClientDateChange() {
-      const inp = document.getElementById('clientDate');
-      const t = I18N[clientLang] || I18N.ka;
-      const minD = todayISO();
-      const maxD = addDaysISO(minD, 14);
-      if (!inp.value || inp.value < minD) {
-        inp.value = minD;
-        showToast(t.minDateErr, 'error');
-      } else if (inp.value > maxD) {
-        inp.value = maxD;
-        showToast(t.maxDateErr, 'error');
-      }
-      renderClientSlots();
-      updateBookButton();
-    }
-    function canFitAtSlot(date, startTime, maxMin, ignoreBookingId = null, isClient = false) {
-      const t = I18N[clientLang] || I18N.ka;
-      if (isDayOff(date)) return { ok: false, reason: t.dayOffBanner };
-      const startIdx = SLOTS.indexOf(startTime);
-      if (startIdx === -1) return { ok: false, reason: t.invalidTimeErr };
-      if (isClient && date === todayISO()) {
-        const now = new Date();
-        const nowMin = now.getHours() * 60 + now.getMinutes();
-        if (timeToMinutes(startTime) < nowMin + 120) {
-          return { ok: false, reason: t.leadTimeErr };
-        }
-      }
-      const count = blockSlotsCount(maxMin);
-      const endMin = timeToMinutes(startTime) + count * 30;
-      if (isClient && (timeToMinutes(startTime) < CLIENT_START_MINUTES || endMin > CLIENT_END_MINUTES)) {
-        return { ok: false, reason: `${t.notFitDayErr} (${DEFAULT_END}).` };
-      }
-      if (!isClient && startIdx + count > SLOTS.length) {
-        return { ok: false, reason: 'არ ეტევა დღის ბოლომდე (00:00-მდე).' };
-      }
-      const needed = SLOTS.slice(startIdx, startIdx + count);
-      const conflict = state.bookings.find(
-        b => b.id !== ignoreBookingId && b.date === date && Array.isArray(b.occupiedSlots) && b.occupiedSlots.some(s => needed.includes(s))
-      );
-      if (conflict) {
-        return { ok: false, reason: t.timeBusyErr };
-      }
-      return { ok: true, occupiedSlots: needed };
-    }
-    function renderClientSlots() {
-      const date = document.getElementById('clientDate').value;
-      const off = isDayOff(date);
-      const t = I18N[clientLang] || I18N.ka;
-      document.getElementById('clientDayOffBanner').classList.toggle('hidden', !off);
-      document.getElementById('clientSlotsWrap').classList.toggle('hidden', off);
-      const badge = document.getElementById('clientDayHoursBadge');
-      if (badge) badge.textContent = off ? t.dayOffBadge : t.workHoursBadge;
-      const timeInputCol = document.getElementById('clientTimeInputCol');
-      const timeInput = document.getElementById('clientTimeInput');
-      const sugWrapCol = document.getElementById('clientSuggestionsWrap');
-      const sugTitle = document.getElementById('lblSuggestionsTitle');
-      if (timeInput) timeInput.value = selectedStartTime || '';
-      const warn = document.getElementById('slotFitWarning');
-      if (warn) warn.classList.add('hidden');
-
-      const sugWrap = document.getElementById('clientSuggestedSlots');
-      if (!sugWrap || off) return;
-
-      const svc = state.services.find(s => s.id === (document.getElementById('clientService')?.value || ''));
-      const durMin = svc ? svc.maxMin : 60;
-      const candidateSlots = CLIENT_SLOTS.filter(s => s !== '21:30' && s !== '22:00');
-      const allFree = candidateSlots.filter(s => canFitAtSlot(date, s, durMin, rescheduleBookingId, true).ok);
-
-      // 0 free slots -> hide time input & show full-day busy message
-      if (allFree.length === 0) {
-        if (timeInputCol) timeInputCol.classList.add('hidden');
-        if (sugWrapCol) sugWrapCol.className = 'sm:col-span-2 space-y-1.5';
-        if (sugTitle) sugTitle.textContent = '';
-        sugWrap.innerHTML = `<div class="w-full rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-red-700">${escapeHtml(t.allBusyDayErr)}</div>`;
-        return;
-      }
-
-      // 1 or 2 free slots -> hide manual time input & show only those available buttons
-      if (allFree.length <= 2) {
-        if (timeInputCol) timeInputCol.classList.add('hidden');
-        if (sugWrapCol) sugWrapCol.className = 'sm:col-span-2 space-y-1.5';
-        if (sugTitle) sugTitle.textContent = t.onlyTheseSlots;
-        sugWrap.innerHTML = allFree.map(slot => {
-          const isSelected = selectedStartTime === slot;
-          return `
-            <button type="button" onclick="pickSuggestedSlot('${slot}')"
-              class="px-4 py-2.5 rounded-xl border text-sm font-bold transition ${
-                isSelected
-                  ? 'bg-accent border-accent text-white shadow-sm'
-                  : 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
-              }">
-              ${escapeHtml(slot)}
-            </button>
-          `;
-        }).join('');
-        return;
-      }
-
-      // 3+ free slots -> show manual time input + 2 well-spaced suggestions (e.g., 15:00 & 19:00)
-      if (timeInputCol) timeInputCol.classList.remove('hidden');
-      if (sugWrapCol) sugWrapCol.className = 'space-y-1.5';
-      if (sugTitle) sugTitle.textContent = t.suggestionsTitle;
-
-      const sug1 = allFree.find(s => timeToMinutes(s) >= 15 * 60 && timeToMinutes(s) <= 16 * 60) || allFree[0];
-      const sug2 = allFree.find(s => timeToMinutes(s) >= Math.max(19 * 60, timeToMinutes(sug1) + 180))
-        || [...allFree].reverse().find(s => s !== sug1);
-      const suggestions = [sug1, sug2].filter(Boolean);
-
-      sugWrap.innerHTML = suggestions.map((slot, idx) => {
-        const isSelected = selectedStartTime === slot;
-        const label = idx === 0 ? t.morningLabel : t.eveningLabel;
-        return `
-          <button type="button" onclick="pickSuggestedSlot('${slot}')"
-            class="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-bold transition ${
-              isSelected
-                ? 'bg-accent border-accent text-white shadow-sm'
-                : 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
-            }">
-            ${escapeHtml(slot)} <span class="text-[10px] font-medium opacity-80">(${escapeHtml(label)})</span>
-          </button>
-        `;
-      }).join('');
-    }
-    function onClientTimeInput() {
-      const inp = document.getElementById('clientTimeInput');
-      selectedStartTime = inp && inp.value ? inp.value : null;
-      renderClientSlots();
-      updateBookButton();
-    }
-    function pickSuggestedSlot(slot) {
-      selectedStartTime = slot;
-      const inp = document.getElementById('clientTimeInput');
-      if (inp) inp.value = slot;
-      renderClientSlots();
-      updateBookButton();
-    }
-    // Phone prefix (+995 ) guard
-    function isIntlPhone() {
-      return Boolean(document.getElementById('intlPhoneToggle')?.checked);
-    }
-    function onIntlPhoneToggle() {
-      const inp = document.getElementById('clientPhone');
-      if (isIntlPhone()) {
-        inp.placeholder = '+...';
-        if (inp.value === '+995 ') inp.value = '+';
-      } else {
-        inp.placeholder = '+995 5XX XX XX XX';
-        if (!inp.value.startsWith('+995 ')) inp.value = '+995 ';
-      }
-      updateBookButton();
-    }
-    function keepCursorAfterPrefix() {
-      if (isIntlPhone()) return;
-      const inp = document.getElementById('clientPhone');
-      if (inp.value.startsWith('+995 ') && inp.selectionStart < 5) {
-        setTimeout(() => inp.setSelectionRange(5, Math.max(5, inp.selectionEnd)), 0);
-      }
-    }
-    function guardPhonePrefixKey(e) {
-      if (isIntlPhone()) return;
-      const inp = e.target;
-      if ((e.key === 'Backspace' && inp.selectionStart <= 5 && inp.selectionEnd <= 5) || (e.key === 'ArrowLeft' && inp.selectionStart <= 5)) {
-        e.preventDefault();
-        inp.setSelectionRange(5, 5);
-      }
-    }
-    function handleClientPhoneInput() {
-      const inp = document.getElementById('clientPhone');
-      if (!isIntlPhone()) {
-        let digits = inp.value.replace(/^\+?995\s*/, '').replace(/\D/g, '').slice(0, 9);
-        inp.value = '+995 ' + digits;
-      }
-      updateBookButton();
-    }
-    function validateClientPhone(val) {
-      const v = String(val || '').trim();
-      if (isIntlPhone()) return v.replace(/\D/g, '').length >= 7 ? v : null;
-      const d = v.replace(/^\+?995\s*/, '').replace(/\D/g, '');
-      return d.length === 9 ? '+995 ' + d : null;
-    }
-    function isValidFullName(val) {
-      return String(val || '').trim().length >= 3;
-    }
-    function updateBookButton() {
-      const svc = state.services.find(s => s.id === document.getElementById('clientService').value);
-      const nameOk = isValidFullName(document.getElementById('clientName').value);
-      const phoneOk = Boolean(validateClientPhone(document.getElementById('clientPhone').value));
-      const timeOk = Boolean(selectedStartTime);
-      const btn = document.getElementById('btnBook');
-      if (btn) {
-        const t = I18N[clientLang] || I18N.ka;
-        btn.disabled = !(svc && nameOk && phoneOk && timeOk);
-        btn.textContent = rescheduleBookingId ? t.saveBtn : t.bookBtn;
-      }
-    }
-    function submitClientBooking() {
-      const t = I18N[clientLang] || I18N.ka;
-      const svc = state.services.find(s => s.id === document.getElementById('clientService').value);
-      const date = document.getElementById('clientDate').value;
-      const name = document.getElementById('clientName').value.trim();
-      const phone = validateClientPhone(document.getElementById('clientPhone').value);
-      const comment = (document.getElementById('clientComment')?.value || '').trim();
-      if (!svc || !selectedStartTime || !name || !phone) return;
-
-      const fit = canFitAtSlot(date, selectedStartTime, svc.maxMin, rescheduleBookingId, true);
-      if (!fit.ok) {
-        const warn = document.getElementById('slotFitWarning');
-        if (warn) {
-          warn.textContent = fit.reason;
-          warn.classList.remove('hidden');
-          warn.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-        showToast(fit.reason, 'error');
-        return;
-      }
-
-      let booking;
-      const effPrice = getEffectivePrice(svc);
-      if (rescheduleBookingId) {
-        booking = state.bookings.find(b => b.id === rescheduleBookingId);
-        if (booking) {
-          booking.date = date;
-          booking.startTime = selectedStartTime;
-          booking.occupiedSlots = fit.occupiedSlots;
-          booking.serviceId = svc.id;
-          booking.serviceName = (svc.names && svc.names[clientLang]) || svc.names.ka;
-          booking.price = effPrice;
-          booking.paid = effPrice;
-          booking.clientName = name;
-          booking.clientPhone = phone;
-          booking.comment = comment;
-        }
-        rescheduleBookingId = null;
-        document.getElementById('rescheduleBanner')?.classList.add('hidden');
-      } else {
-        const manageToken = generateManageToken();
-        booking = {
-          id: 'bk_' + Date.now(),
-          type: 'client',
-          manageToken,
-          date,
-          startTime: selectedStartTime,
-          occupiedSlots: fit.occupiedSlots,
-          serviceId: svc.id,
-          serviceName: (svc.names && svc.names[clientLang]) || svc.names.ka,
-          price: effPrice,
-          paid: effPrice,
-          clientName: name,
-          clientPhone: phone,
-          comment,
-          createdAt: new Date().toISOString()
-        };
-        state.bookings.push(booking);
-        myTokens.push(manageToken);
-        saveMyTokens();
-      }
-      lastBookingId = booking.id;
-      saveToCloud();
-      openBookingSuccessModal(booking);
       renderAll();
     }
 
-    function renderMyActiveBookings() {
-      const wrap = document.getElementById('myActiveBookingsWrap');
-      const list = document.getElementById('myActiveBookingsList');
-      if (!wrap || !list) return;
-      const t = I18N[clientLang] || I18N.ka;
-      const today = todayISO();
-      const mine = state.bookings.filter(
-        b => b.type !== 'break' && b.manageToken && myTokens.includes(b.manageToken) && b.date >= today
-      );
-      if (!mine.length) {
-        wrap.classList.add('hidden');
-        list.innerHTML = '';
-        return;
-      }
-      wrap.classList.remove('hidden');
-      list.innerHTML = mine.map(b => `
-        <div class="rounded-xl bg-white border border-teal-200 p-3 flex flex-wrap items-center justify-between gap-3">
-          <div class="text-xs sm:text-sm">
-            <div class="font-bold text-slate-900">${escapeHtml(b.serviceName)}</div>
-            <div class="text-accent font-semibold">${escapeHtml(b.date)} • ${escapeHtml(b.startTime)}</div>
-            <div class="text-slate-500 text-xs">${escapeHtml(b.clientName)} • ${escapeHtml(b.clientPhone)}</div>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="startRescheduleByToken('${b.manageToken}')"
-              class="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-200 text-xs font-semibold text-accent transition">
-              ${escapeHtml(t.btnReschedule)}
-            </button>
-            <button type="button" onclick="clientCancelByToken('${b.manageToken}')"
-              class="px-3 py-1.5 rounded-lg bg-white hover:bg-red-50 border border-red-200 text-xs font-semibold text-red-600 transition">
-              ${escapeHtml(t.btnCancelVisit)}
-            </button>
-          </div>
-        </div>
-      `).join('');
-    }
-    function startRescheduleByToken(token) {
-      const b = state.bookings.find(x => x.manageToken === token);
-      if (!b) return;
-      rescheduleBookingId = b.id;
-      document.getElementById('clientService').value = b.serviceId;
-      document.getElementById('clientDate').value = b.date;
-      selectedStartTime = b.startTime;
-      document.getElementById('clientName').value = b.clientName;
-      document.getElementById('clientPhone').value = b.clientPhone;
-      const commentInp = document.getElementById('clientComment');
-      if (commentInp) commentInp.value = b.comment || '';
-      const banner = document.getElementById('rescheduleBanner');
-      const bannerTxt = document.getElementById('rescheduleBannerText');
-      if (bannerTxt) bannerTxt.textContent = ` ${b.serviceName} (${b.date} • ${b.startTime})`;
-      if (banner) banner.classList.remove('hidden');
-      onClientServiceChange();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-    function cancelRescheduleMode() {
-      rescheduleBookingId = null;
-      document.getElementById('rescheduleBanner')?.classList.add('hidden');
-      renderClientSlots();
-      updateBookButton();
-    }
-    function clientCancelByToken(token) {
-      const t = I18N[clientLang] || I18N.ka;
-      const b = state.bookings.find(x => x.manageToken === token);
-      if (!b) return;
-      state.bookings = state.bookings.filter(x => x.manageToken !== token);
-      myTokens = myTokens.filter(tok => tok !== token);
-      if (rescheduleBookingId === b.id) cancelRescheduleMode();
-      saveMyTokens();
-      saveToCloud();
-      renderAll();
-      showToast(t.visitCancelledToast, 'info');
-    }
-    function openBookingSuccessModal(b) {
-      const m = document.getElementById('bookingSuccessModal');
-      const d = document.getElementById('successModalDetails');
-      const phoneInp = document.getElementById('successPhoneInput');
-      if (phoneInp) phoneInp.value = b.clientPhone || '';
-      d.innerHTML = `
-        <div class="flex justify-between"><span class="text-slate-500">პროცედურა:</span><span class="font-bold">${escapeHtml(b.serviceName)}</span></div>
-        <div class="flex justify-between"><span class="text-slate-500">თარიღი:</span><span class="font-bold">${escapeHtml(b.date)}</span></div>
-        <div class="flex justify-between"><span class="text-slate-500">დრო:</span><span class="font-bold">${escapeHtml(b.startTime)}</span></div>
-        <div class="flex justify-between"><span class="text-slate-500">სახელი:</span><span class="font-bold">${escapeHtml(b.clientName)}</span></div>
-        ${b.comment ? `<div class="pt-1 border-t border-slate-200 text-xs text-slate-600"><span class="font-semibold">კომენტარი:</span> ${escapeHtml(b.comment)}</div>` : ''}
-      `;
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-    }
-    function editLastBooking() {
-      const b = state.bookings.find(x => x.id === lastBookingId);
-      if (b) {
-        const editedPhone = (document.getElementById('successPhoneInput')?.value || '').trim();
-        rescheduleBookingId = b.id;
-        document.getElementById('clientService').value = b.serviceId;
-        document.getElementById('clientDate').value = b.date;
-        selectedStartTime = b.startTime;
-        document.getElementById('clientName').value = b.clientName;
-        document.getElementById('clientPhone').value = editedPhone || b.clientPhone;
-        const commentInp = document.getElementById('clientComment');
-        if (commentInp) commentInp.value = b.comment || '';
-        onClientServiceChange();
-      }
-      document.getElementById('bookingSuccessModal').classList.add('hidden');
-      document.getElementById('bookingSuccessModal').classList.remove('flex');
-    }
-    function finishBookingModal() {
-      const b = state.bookings.find(x => x.id === lastBookingId);
-      const editedPhone = (document.getElementById('successPhoneInput')?.value || '').trim();
-      if (b && editedPhone && editedPhone !== b.clientPhone) {
-        b.clientPhone = editedPhone;
-        saveToCloud();
-        renderAll();
-      }
-      rescheduleBookingId = null;
-      selectedStartTime = null;
-      document.getElementById('clientName').value = '';
-      if (!isIntlPhone()) document.getElementById('clientPhone').value = '+995 ';
-      const commentInp = document.getElementById('clientComment');
-      if (commentInp) commentInp.value = '';
-      document.getElementById('bookingSuccessModal').classList.add('hidden');
-      document.getElementById('bookingSuccessModal').classList.remove('flex');
-      renderClientSlots();
-      updateBookButton();
-    }
-
-    // =========================================================================
-    // ADMIN CALENDAR
-    // =========================================================================
-    function renderIOSCalendar() {
-      const container = document.getElementById('iosCalendarContainer');
-      if (!container) return;
-      const days = Array.from({ length: 7 }, (_, i) => addDaysISO(todayISO(), i));
-      const totalH = SLOTS.length * SLOT_PX;
-
-      let timeCol = `<div class="relative bg-slate-50 border-r border-slate-200" style="height:${totalH}px;">`;
-      SLOTS.forEach((slot, i) => {
-        if (slot.endsWith(':00')) {
-          timeCol += `<div class="absolute right-2 text-[11px] font-bold text-slate-600 leading-none" style="top:${i * SLOT_PX + 2}px;">${slot}</div>`;
-        }
-      });
-      timeCol += `</div>`;
-
-      const headerCols = `<div class="bg-slate-50 border-b border-r border-slate-200 p-2"></div>` +
-        days.map(d => {
-          const off = isDayOff(d);
-          return `
-            <div class="border-b border-r border-slate-200 p-2 text-center bg-white">
-              <div class="text-xs font-extrabold text-slate-900">${d.slice(5)}</div>
-              <button type="button" onclick="toggleDayOff('${d}')" class="mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${off ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700'}">
-                ${off ? 'დასვენება' : 'სამუშაო'}
-              </button>
-            </div>`;
-        }).join('');
-
-      const dayCols = days.map(d => {
-        const off = isDayOff(d);
-        let cells = SLOTS.map((slot, i) => {
-          const isHour = slot.endsWith(':00');
-          const borderCls = isHour ? 'border-t border-slate-300' : 'border-t border-dashed border-slate-200';
-          return `<div onclick="openSlotActionModal('${d}','${slot}')" class="${borderCls} ${off ? 'bg-amber-50/40' : 'hover:bg-teal-50/50'} cursor-pointer" style="height:${SLOT_PX}px;"></div>`;
-        }).join('');
-
-        const events = state.bookings.filter(b => b.date === d).map(b => {
-          const idx = SLOTS.indexOf(b.startTime);
-          if (idx === -1) return '';
-          const count = Array.isArray(b.occupiedSlots) ? b.occupiedSlots.length : 2;
-          const top = idx * SLOT_PX + 1;
-          const height = Math.max(SLOT_PX - 2, count * SLOT_PX - 2);
-          const isBreak = b.type === 'break';
-          const bg = isBreak ? 'bg-slate-200 border-slate-400 text-slate-800' : 'bg-accent border-teal-800 text-white';
-          return `
-            <div onclick="event.stopPropagation(); openEventDetailModal('${b.id}')"
-              class="absolute left-1 right-1 rounded-lg border px-1.5 py-1 text-[10px] sm:text-xs font-semibold shadow-sm overflow-hidden cursor-pointer ${bg}"
-              style="top:${top}px; height:${height}px;">
-              <div class="font-bold leading-tight truncate">${escapeHtml(isBreak ? 'შესვენება' : b.clientName)}</div>
-              <div class="opacity-90 truncate">${escapeHtml(b.startTime)}${isBreak ? '' : ' • ' + escapeHtml(b.serviceName)}</div>
-            </div>`;
-        }).join('');
-
-        return `<div class="relative border-r border-slate-200" style="height:${totalH}px;">${cells}${events}</div>`;
-      }).join('');
-
-      container.innerHTML = `
-        <div class="grid grid-cols-[52px_repeat(7,calc((100vw-76px)/2))] sm:grid-cols-[64px_repeat(7,1fr)]">
-          ${headerCols}
-          ${timeCol}
-          ${dayCols}
-        </div>`;
-    }
-    function toggleDayOff(date) {
-      const idx = state.daysOff.indexOf(date);
-      if (idx === -1) state.daysOff.push(date); else state.daysOff.splice(idx, 1);
-      saveToCloud();
-      renderAll();
-    }
-    function openSlotActionModal(date, startTime) {
-      modalSlotContext = { date, startTime, tab: 'client' };
-      document.getElementById('slotModalSub').textContent = `${date} • ${startTime}`;
-      const sel = document.getElementById('mAdminSvc');
-      sel.innerHTML = state.services.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.names.ka)} (${s.maxMin} წთ • ${s.price} ₾)</option>`).join('');
-      setSlotModalTab('client');
-      const m = document.getElementById('slotActionModal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-    }
-    function closeSlotActionModal() {
-      const m = document.getElementById('slotActionModal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
-    }
-    function setSlotModalTab(tab) {
-      modalSlotContext.tab = tab;
-      document.getElementById('modalClientFields').classList.toggle('hidden', tab !== 'client');
-      document.getElementById('modalBreakFields').classList.toggle('hidden', tab !== 'break');
-      document.getElementById('modalTabClient').className = tab === 'client' ? 'flex-1 py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm' : 'flex-1 py-2 text-xs font-bold rounded-lg text-slate-600';
-      document.getElementById('modalTabBreak').className = tab === 'break' ? 'flex-1 py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm' : 'flex-1 py-2 text-xs font-bold rounded-lg text-slate-600';
-    }
-    function submitAdminQuickBook() {
-      const svc = state.services.find(s => s.id === document.getElementById('mAdminSvc').value);
-      const name = document.getElementById('mAdminName').value.trim() || 'კლიენტი';
-      const phone = document.getElementById('mAdminPhone').value.trim() || '-';
-      if (!svc) return;
-      const fit = canFitAtSlot(modalSlotContext.date, modalSlotContext.startTime, svc.maxMin, null, false);
-      if (!fit.ok) { showToast(fit.reason, 'error'); return; }
-      state.bookings.push({
-        id: 'bk_' + Date.now(), type: 'client', date: modalSlotContext.date, startTime: modalSlotContext.startTime,
-        occupiedSlots: fit.occupiedSlots, serviceId: svc.id, serviceName: svc.names.ka, price: svc.price, paid: svc.price,
-        clientName: name, clientPhone: phone, createdAt: new Date().toISOString()
-      });
-      saveToCloud();
-      closeSlotActionModal();
-      renderAll();
-    }
-    function submitAdminBreak(min) {
-      const fit = canFitAtSlot(modalSlotContext.date, modalSlotContext.startTime, min, null, false);
-      if (!fit.ok) { showToast(fit.reason, 'error'); return; }
-      state.bookings.push({
-        id: 'br_' + Date.now(), type: 'break', date: modalSlotContext.date, startTime: modalSlotContext.startTime,
-        occupiedSlots: fit.occupiedSlots, serviceName: 'შესვენება', price: 0, paid: 0, clientName: 'შესვენება', clientPhone: '-'
-      });
-      saveToCloud();
-      closeSlotActionModal();
-      renderAll();
-    }
-    function openEventDetailModal(id) {
-      const b = state.bookings.find(x => x.id === id);
-      if (!b) return;
-      selectedDetailId = id;
-      const isBreak = b.type === 'break';
-      document.getElementById('detailTitle').textContent = isBreak ? 'შესვენება' : 'ვიზიტის დეტალები';
-      document.getElementById('detailBody').innerHTML = `
-        <div><span class="text-slate-500">თარიღი:</span> <b>${escapeHtml(b.date)}</b></div>
-        <div><span class="text-slate-500">დრო:</span> <b>${escapeHtml(b.startTime)}</b></div>
-        ${isBreak ? '' : `
-          <div><span class="text-slate-500">კლიენტი:</span> <b>${escapeHtml(b.clientName)}</b></div>
-          <div><span class="text-slate-500">ტელეფონი:</span> <b>${escapeHtml(b.clientPhone)}</b></div>
-          <div><span class="text-slate-500">პროცედურა:</span> <b>${escapeHtml(b.serviceName)}</b></div>
-          ${b.comment ? `<div><span class="text-slate-500">კომენტარი:</span> <b>${escapeHtml(b.comment)}</b></div>` : ''}`}
-      `;
-      document.getElementById('detailPaymentWrap').classList.toggle('hidden', isBreak);
-      if (!isBreak) document.getElementById('detailPaidInput').value = b.paid ?? b.price ?? 0;
-      const m = document.getElementById('eventDetailModal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-    }
-    function closeEventDetailModal() {
-      const m = document.getElementById('eventDetailModal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
-    }
-    function saveDetailPayment() {
-      const b = state.bookings.find(x => x.id === selectedDetailId);
-      if (b) {
-        b.paid = Number(document.getElementById('detailPaidInput').value) || 0;
-        saveToCloud();
-        renderFinance();
-        showToast('თანხა შენახულია', 'success');
-      }
-      closeEventDetailModal();
-    }
-    function deleteSelectedEvent() {
-      state.bookings = state.bookings.filter(x => x.id !== selectedDetailId);
-      saveToCloud();
-      closeEventDetailModal();
-      renderAll();
-      showToast('ჩანაწერი წაიშალა', 'info');
-    }
-
-    // =========================================================================
-    // ADMIN: FINANCE & SERVICES
-    // =========================================================================
-    function setFinancePreset(p) {
-      financePreset = p;
-      ['today', 'week', 'month'].forEach(k => {
-        const btn = document.getElementById('finBtn' + k[0].toUpperCase() + k.slice(1));
-        if (btn) btn.className = k === p ? 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white' : 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
-      });
-      renderFinance();
-    }
-    function renderFinance() {
-      const tbody = document.getElementById('financeTableBody');
-      if (!tbody) return;
-      const today = todayISO();
-      const filtered = state.bookings.filter(b => {
-        if (b.type === 'break') return false;
-        if (financePreset === 'today') return b.date === today;
-        if (financePreset === 'week') return b.date >= addDaysISO(today, -6) && b.date <= addDaysISO(today, 7);
-        return b.date.slice(0, 7) === today.slice(0, 7);
-      });
-      const total = filtered.reduce((s, b) => s + (Number(b.paid ?? b.price) || 0), 0);
-      document.getElementById('finTotalRevenue').textContent = `${total} ₾`;
-      document.getElementById('finTotalCount').textContent = filtered.length;
-      tbody.innerHTML = filtered.length
-        ? filtered.map(b => `
-          <tr>
-            <td class="px-4 py-3 font-medium">${escapeHtml(b.date)}</td>
-            <td class="px-4 py-3">${escapeHtml(b.startTime)}</td>
-            <td class="px-4 py-3 font-semibold">${escapeHtml(b.clientName)}</td>
-            <td class="px-4 py-3">${escapeHtml(b.serviceName)}</td>
-            <td class="px-4 py-3 text-right font-bold">${Number(b.paid ?? b.price) || 0} ₾</td>
-          </tr>`).join('')
-        : `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">ჩანაწერები არ მოიძებნა</td></tr>`;
-    }
-    function renderAdminServices() {
-      const list = document.getElementById('adminServicesList');
-      if (!list) return;
-      list.innerHTML = state.services.map((s, idx) => {
-        const eff = getEffectivePrice(s);
-        const disc = Number(s.discount) || 0;
-        const priceHtml = disc > 0
-          ? `<span class="line-through text-slate-400 mr-1">${s.price} ₾</span><span class="font-bold text-emerald-700">${eff} ₾ (-${disc}%)</span>`
-          : `<span class="font-bold text-slate-700">${s.price} ₾</span>`;
-        return `
-        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl border border-slate-200 bg-slate-50">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="flex flex-col gap-1 shrink-0">
-              <button type="button" onclick="moveService(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="w-7 h-6 rounded-lg bg-white border border-slate-200 text-xs font-bold hover:bg-slate-100 disabled:opacity-30">↑</button>
-              <button type="button" onclick="moveService(${idx}, 1)" ${idx === state.services.length - 1 ? 'disabled' : ''} class="w-7 h-6 rounded-lg bg-white border border-slate-200 text-xs font-bold hover:bg-slate-100 disabled:opacity-30">↓</button>
-            </div>
-            <div class="min-w-0">
-              <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(s.names.ka)}</div>
-              <div class="text-xs text-slate-500 truncate">${escapeHtml(s.names.en)} • ${escapeHtml(s.names.ru)} • ${s.maxMin} წთ • ${priceHtml}</div>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <input type="number" min="0" max="99" value="${disc}" onchange="updateServiceDiscount('${s.id}', this.value)" title="ფასდაკლება %"
-              class="w-16 rounded-xl border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-center" />
-            <span class="text-xs text-slate-500 font-semibold">%</span>
-            <button type="button" onclick="deleteService('${s.id}')" class="px-3 py-1.5 rounded-xl bg-red-50 text-red-700 text-xs font-bold hover:bg-red-100">წაშლა</button>
-          </div>
-        </div>`;
-      }).join('');
-    }
-    function moveService(idx, dir) {
-      const target = idx + dir;
-      if (target < 0 || target >= state.services.length) return;
-      const tmp = state.services[idx];
-      state.services[idx] = state.services[target];
-      state.services[target] = tmp;
-      saveToCloud();
-      renderAll();
-    }
-    function updateServiceDiscount(id, val) {
-      const s = state.services.find(x => x.id === id);
-      if (!s) return;
-      s.discount = Math.min(99, Math.max(0, Number(val) || 0));
-      saveToCloud();
-      renderAll();
-      showToast('ფასდაკლება განახლდა', 'success');
-    }
-    function addNewService() {
-      const ka = document.getElementById('newSvcKa').value.trim();
-      const en = document.getElementById('newSvcEn').value.trim() || ka;
-      const ru = document.getElementById('newSvcRu').value.trim() || ka;
-      const maxMin = Number(document.getElementById('newSvcMin').value) || 60;
-      const price = Number(document.getElementById('newSvcPrice').value) || 0;
-      const discount = Math.min(99, Math.max(0, Number(document.getElementById('newSvcDiscount').value) || 0));
-      if (!ka) { showToast('მიუთითეთ სერვისის სახელი', 'error'); return; }
-      state.services.push({ id: 'svc_' + Date.now(), names: { ka, en, ru }, maxMin, price, discount });
-      document.getElementById('newSvcKa').value = '';
-      document.getElementById('newSvcEn').value = '';
-      document.getElementById('newSvcRu').value = '';
-      document.getElementById('newSvcDiscount').value = '0';
-      saveToCloud();
-      renderAll();
-      showToast('სერვისი დაემატა', 'success');
-    }
-    function deleteService(id) {
-      if (state.services.length <= 1) { showToast('მინიმუმ 1 სერვისი უნდა დარჩეს', 'error'); return; }
-      state.services = state.services.filter(s => s.id !== id);
-      saveToCloud();
-      renderAll();
-    }
-    function copyShareLink() {
-      const inp = document.getElementById('shareLinkInput');
-      inp.select();
-      try { document.execCommand('copy'); showToast('ლინკი დაკოპირდა!', 'success'); }
-      catch (e) { showToast('ვერ დაკოპირდა', 'error'); }
-    }
-
-    function renderAll() {
-      populateClientServices();
-      renderMyActiveBookings();
-      renderClientSlots();
-      updateBookButton();
-      if (currentMode === 'admin') {
-        renderIOSCalendar();
-        renderFinance();
-        renderAdminServices();
-      }
-    }
-
-    // =========================================================================
-    // INIT
-    // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       loadLocal();
-      // Auto-migrate old default 2 services to the restored 6 services
-      if (
-        state.services.length <= 2 &&
-        state.services.some(s => s.id === 'svc1' || s.id === 'svc2' || s.id === 's1' || s.id === 's2')
-      ) {
-        state.services = JSON.parse(JSON.stringify(DEFAULT_SERVICES));
-        saveToCloud();
-      }
       const dateInp = document.getElementById('clientDate');
-      const minD = todayISO();
-      dateInp.min = minD;
-      dateInp.max = addDaysISO(minD, 14);
-      dateInp.value = minD;
-
-      applyClientLanguage();
-      renderAll();
-      syncFromCloud(false);
-      setInterval(() => syncFromCloud(false), 15000);
-
-      if (isAdminLink()) {
-        openPasscodeModal();
-      } else if (!localStorage.getItem('arabuli_lang')) {
-        openLangModal();
-      }
+      const minD = getMinAllowedDateISO(); dateInp.min = minD; dateInp.max = addDaysISO(minD, 14); dateInp.value = minD;
+      applyClientLanguage(); renderAll(); syncFromCloud();
+      if (isAdminLink()) openPasscodeModal();
+      else if (!localStorage.getItem('arabuli_lang')) openLangModal();
     });
   </script>
 </body>
