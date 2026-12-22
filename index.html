@@ -45,12 +45,34 @@
         padding: 0.55rem 0.65rem !important;
       }
     }
+      @keyframes bookingPopIn {
+      0% { opacity: 0; transform: scale(0.82) translateY(12px); }
+      70% { opacity: 1; transform: scale(1.04) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes bookingCheckDraw {
+      0% { stroke-dashoffset: 48; transform: scale(0.6); opacity: 0; }
+      60% { opacity: 1; transform: scale(1.12); }
+      100% { stroke-dashoffset: 0; transform: scale(1); opacity: 1; }
+    }
+    @keyframes bookingRingPulse {
+      0% { transform: scale(0.88); opacity: 0.7; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+    .booking-modal-anim {
+      animation: bookingPopIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .booking-check-path {
+      stroke-dasharray: 48;
+      stroke-dashoffset: 48;
+      animation: bookingCheckDraw 0.5s ease-out 0.12s forwards;
+    }
+    .booking-ring-anim {
+      animation: bookingRingPulse 1.6s ease-out infinite;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
-
-  <!-- Toast container -->
-  <div id="toastContainer" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
   <!-- Language selection modal -->
   <div id="langModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
@@ -60,24 +82,31 @@
         <p class="text-sm text-slate-500 mt-1">აირჩიეთ ენა / Choose Language / Выберите язык</p>
       </div>
       <div class="flex flex-col gap-2.5">
-        <button type="button" onclick="chooseLanguage('ka')" class="w-full py-3 rounded-2xl bg-slate-900 text-white font-semibold hover:bg-slate-800 transition">🇬🇪 ქართული</button>
-        <button type="button" onclick="chooseLanguage('en')" class="w-full py-3 rounded-2xl bg-slate-100 text-slate-900 font-semibold hover:bg-slate-200 transition">🇬🇧 English</button>
-        <button type="button" onclick="chooseLanguage('ru')" class="w-full py-3 rounded-2xl bg-slate-100 text-slate-900 font-semibold hover:bg-slate-200 transition">🇷🇺 Русский</button>
+        <button type="button" data-lang-choice="ka" onclick="chooseLanguage('ka')" class="w-full py-3 rounded-2xl bg-slate-100 text-slate-900 font-semibold hover:bg-slate-200 transition">🇬🇪 ქართული</button>
+        <button type="button" data-lang-choice="en" onclick="chooseLanguage('en')" class="w-full py-3 rounded-2xl bg-slate-100 text-slate-900 font-semibold hover:bg-slate-200 transition">🇬🇧 English</button>
+        <button type="button" data-lang-choice="ru" onclick="chooseLanguage('ru')" class="w-full py-3 rounded-2xl bg-slate-100 text-slate-900 font-semibold hover:bg-slate-200 transition">🇷🇺 Русский</button>
+      </div>
+      <div class="pt-1 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+        <span id="langModalSavedHint"></span>
+        <button type="button" onclick="resetLanguageChoice()" class="font-semibold text-slate-500 hover:text-slate-800 underline underline-offset-2">Reset / KA</button>
       </div>
     </div>
   </div>
 
-  <!-- Admin Passcode Modal -->
+  <!-- Admin Login Modal (Firebase Email/Password) -->
   <div id="adminPassModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
     <div class="bg-white rounded-3xl shadow-2xl max-w-xs w-full p-6 space-y-4 border border-slate-100 text-center">
       <div>
         <h3 class="text-lg font-extrabold text-slate-900">ადმინის შესვლა</h3>
-        <p class="text-xs text-slate-500 mt-1">შეიყვანეთ 6-ნიშნა პასკოდი</p>
+        <p class="text-xs text-slate-500 mt-1">Firebase ავტორიზაცია (Email / Password)</p>
       </div>
-      <input id="adminPassInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••••"
+      <input id="adminEmailInput" type="email" autocomplete="username" placeholder="admin@arabuli.ge"
+        onkeydown="if(event.key==='Enter') document.getElementById('adminPassInput')?.focus()"
+        class="w-full text-sm font-semibold rounded-2xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-accent" />
+      <input id="adminPassInput" type="password" autocomplete="current-password" placeholder="პაროლი"
         onkeydown="if(event.key==='Enter') verifyAdminPass()"
-        class="w-full text-center tracking-[0.4em] text-xl font-extrabold rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-accent" />
-      <div id="adminPassErr" class="hidden text-xs font-bold text-red-600">არასწორი პასკოდი!</div>
+        class="w-full text-sm font-semibold rounded-2xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-accent" />
+      <div id="adminPassErr" class="hidden text-xs font-bold text-red-600">არასწორი მეილი ან პაროლი!</div>
       <div class="grid grid-cols-2 gap-2">
         <button type="button" onclick="closeAdminPassModal()"
           class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 transition">გაუქმება</button>
@@ -129,6 +158,36 @@
         </button>
       </div>
     </div>
+  </div>
+
+  <!-- Centered 5-Second Booking Done Modal -->
+  <div id="bookingDoneModal" class="fixed inset-0 z-[120] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 transition-opacity duration-300 opacity-0">
+    <div id="bookingDoneCard" class="bg-white rounded-3xl shadow-2xl max-w-xs w-full p-7 text-center space-y-4 border border-emerald-100 relative overflow-hidden">
+      <div class="relative mx-auto w-20 h-20 flex items-center justify-center">
+        <span class="booking-ring-anim absolute inset-0 rounded-full bg-emerald-400/30"></span>
+        <div class="relative w-20 h-20 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30">
+          <svg class="w-10 h-10" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <path class="booking-check-path" d="M8.5 18.5L15 25L27.5 11.5" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-extrabold tracking-wide">
+          <span>✨</span>
+          <span>DONE</span>
+        </div>
+        <h3 id="bookingDoneTitle" class="text-xl font-extrabold text-slate-900">ჯავშანი მიღებულია</h3>
+        <p id="bookingDoneSubtitle" class="text-xs font-medium text-slate-500"></p>
+      </div>
+      <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+        <div id="bookingDoneProgress" class="h-full bg-gradient-to-r from-emerald-500 to-teal-600 w-full transition-all duration-[5000ms] ease-linear"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-intrusive Toast Banner -->
+  <div id="toastBanner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[130] hidden pointer-events-none transition-all duration-300 opacity-0 translate-y-2 max-w-md w-[92vw]">
+    <div id="toastBannerInner" class="rounded-2xl px-4 py-3 shadow-xl border text-xs sm:text-sm font-bold text-center backdrop-blur-md"></div>
   </div>
 
   <!-- Client Reschedule Modal -->
@@ -244,6 +303,15 @@
 
     <!-- CLIENT VIEW -->
     <section id="clientView" class="max-w-2xl mx-auto space-y-6">
+      <!-- Client Active Bookings (shown at top only when active bookings exist) -->
+      <div id="clientMyBookingsCard" class="hidden bg-white rounded-3xl border border-teal-200 shadow-sm p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 id="lblMyBookingsTitle" class="text-sm font-extrabold text-slate-900">თქვენი აქტიური ვიზიტები</h3>
+          <span id="clientMyBookingsCount" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-accent">0</span>
+        </div>
+        <div id="clientMyBookingsList" class="space-y-2 text-xs"></div>
+      </div>
+
       <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-5">
 
         <!-- Step 1: Service -->
@@ -343,12 +411,6 @@
           </button>
         </div>
       </div>
-
-      <!-- Client Active Bookings -->
-      <div id="clientMyBookingsCard" class="hidden bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-3">
-        <h3 id="lblMyBookingsTitle" class="text-sm font-extrabold text-slate-900">თქვენი აქტიური ვიზიტები</h3>
-        <div id="clientMyBookingsList" class="space-y-2 text-xs"></div>
-      </div>
     </section>
 
     <!-- ADMIN VIEW -->
@@ -425,6 +487,14 @@
         </div>
 
         <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">გაუქმებული ვიზიტები</h3>
+            <span id="adminCanceledCount" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">0</span>
+          </div>
+          <div id="adminCanceledList" class="divide-y divide-slate-100 text-sm"></div>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="px-5 py-4 border-b border-slate-200">
             <h3 class="text-sm sm:text-base font-bold text-slate-900">დაბლოკილი ნომრები (შავი სია)</h3>
           </div>
@@ -440,17 +510,8 @@
             </label>
           </div>
           <div class="p-4 sm:p-5 space-y-3 text-xs">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="tgBotToken" class="block text-[11px] font-semibold text-slate-500 mb-1">Bot Token</label>
-                <input id="tgBotToken" type="text" placeholder="123456:ABC-DEF..."
-                  class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-accent" />
-              </div>
-              <div>
-                <label for="tgChatId" class="block text-[11px] font-semibold text-slate-500 mb-1">Chat ID</label>
-                <input id="tgChatId" type="text" placeholder="მაგ. 123456789"
-                  class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-accent" />
-              </div>
+            <div class="rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs text-slate-600">
+              Telegram ბოტის ტოკენი და Chat ID დაცულია სერვერზე (Cloudflare Worker: <span class="font-semibold text-slate-800">arabuli-therapy-notify</span>).
             </div>
             <div class="flex flex-wrap gap-2 pt-1">
               <button type="button" onclick="saveTelegramSettings()"
@@ -483,6 +544,8 @@
 
   <script>
     const FIREBASE_DB_URL = 'https://arabuli-therapy-default-rtdb.europe-west1.firebasedatabase.app/arabuli_state.json';
+    const FIREBASE_API_KEY = 'AIzaSyA-wSjYd4KgiSS-DYNLNPH08xgY3c3vQ-c';
+    const TELEGRAM_WORKER_URL = 'https://arabuli-therapy-notify.davit-arabuli96.workers.dev/';
     const CAL_START_MIN = 9 * 60;  // 09:00
     const CAL_END_MIN = 24 * 60;   // 00:00
 
@@ -494,7 +557,7 @@
         selectServicePlaceholder: '— აირჩიეთ პროცედურა —', selectTimePlaceholder: '— აირჩიეთ დრო —', timeInputLabel: 'სასურველი დრო (12:00 – 21:00)',
         suggestionsTitle: 'თავისუფალი დროის მაგალითები', phoneHint: 'გთხოვთ სწორად მიუთითოთ ნომერი — არასწორი ნომრის შემთხვევაში ვიზიტი გაუქმდება.',
         commentLabel: '5. კომენტარი (არასავალდებულო)', commentPlaceholder: 'სად გაწუხებთ ან დამატებითი დეტალები...',
-        minUnit: 'წთ', customProcedureBtn: 'შექმენი შენი პროცედურა',
+        minUnit: 'წთ', bookedLabel: 'ჯავშანი', customProcedureBtn: 'შექმენი შენი პროცედურა',
         cutoffAfter12: '12:00 საათის შემდეგ ჯავშანი შესაძლებელია მხოლოდ მომდევნო დღეზე.',
         cutoff10to12: '10:00–12:00 შუალედში გაკეთებულ ჯავშანზე დღეს ხელმისაწვდომია დრო 14:00-დან.',
         dayBusyMsg: 'ეს დღე დაკავებულია, გთხოვთ აირჩიოთ სხვა დღე.',
@@ -517,7 +580,9 @@
         toastInvalidPhone: 'გთხოვთ სწორად მიუთითოთ ნომერი (+995-ის შემდეგ ზუსტად 9 ციფრი)',
         toastBooked: 'ჯავშანი წარმატებით განთავსდა!',
         toastCanceled: 'ვიზიტი გაუქმდა',
-        toastCustomAdded: 'ინდივიდუალური პროცედურა დაემატა'
+        toastCustomAdded: 'ინდივიდუალური პროცედურა დაემატა',
+        doneReceived: 'ჯავშანი მიღებულია',
+        cancelTooClose: 'ვიზიტამდე 1 საათზე ნაკლებია — გთხოვთ დაგვიკავშირდეთ +995597911777'
       },
       en: {
         step1: '1. Choose a procedure', date: '2. Choose a date', name: '3. Full Name', phone: '4. Phone Number',
@@ -526,7 +591,7 @@
         selectServicePlaceholder: '— Choose a procedure —', selectTimePlaceholder: '— Select time —', timeInputLabel: 'Preferred Time (12:00 – 21:00)',
         suggestionsTitle: 'Suggested Free Times', phoneHint: 'Please enter a valid number — bookings with invalid numbers will be canceled.',
         commentLabel: '5. Comment (optional)', commentPlaceholder: 'Where does it hurt or any extra details...',
-        minUnit: 'min', customProcedureBtn: 'Create Your Procedure',
+        minUnit: 'min', bookedLabel: 'booked', customProcedureBtn: 'Create Your Procedure',
         cutoffAfter12: 'After 12:00 PM, booking is only available starting from the next day.',
         cutoff10to12: 'For bookings made between 10:00–12:00, today’s slots are available from 14:00.',
         dayBusyMsg: 'This day is fully booked, please choose another date.',
@@ -549,7 +614,9 @@
         toastInvalidPhone: 'Please enter a valid phone number (+995 followed by exactly 9 digits)',
         toastBooked: 'Booking placed successfully!',
         toastCanceled: 'Visit canceled',
-        toastCustomAdded: 'Custom procedure added'
+        toastCustomAdded: 'Custom procedure added',
+        doneReceived: 'Booking Received',
+        cancelTooClose: 'Less than 1 hour until the visit — please call +995597911777'
       },
       ru: {
         step1: '1. Выберите процедуру', date: '2. Выберите дату', name: '3. Имя и фамилия', phone: '4. Телефон',
@@ -558,7 +625,7 @@
         selectServicePlaceholder: '— Выберите процедуру —', selectTimePlaceholder: '— Выберите время —', timeInputLabel: 'Желаемое время (12:00 – 21:00)',
         suggestionsTitle: 'Примеры свободного времени', phoneHint: 'Пожалуйста, укажите верный номер — при неверном номере запись будет отменена.',
         commentLabel: '5. Комментарий (необязательно)', commentPlaceholder: 'Где беспокоит или дополнительные детали...',
-        minUnit: 'мин', customProcedureBtn: 'Создать свою процедуру',
+        minUnit: 'мин', bookedLabel: 'бронь', customProcedureBtn: 'Создать свою процедуру',
         cutoffAfter12: 'После 12:00 запись возможна только на следующий день.',
         cutoff10to12: 'При записи с 10:00 до 12:00 на сегодня доступно время с 14:00.',
         dayBusyMsg: 'Этот день занят, пожалуйста, выберите другую дату.',
@@ -581,7 +648,9 @@
         toastInvalidPhone: 'Пожалуйста, укажите верный номер (+995 и ровно 9 цифр)',
         toastBooked: 'Запись успешно создана!',
         toastCanceled: 'Визит отменён',
-        toastCustomAdded: 'Индивидуальная процедура добавлена'
+        toastCustomAdded: 'Индивидуальная процедура добавлена',
+        doneReceived: 'Запись принята',
+        cancelTooClose: 'До визита осталось меньше 1 часа — пожалуйста, позвоните +995597911777'
       }
     };
 
@@ -732,12 +801,15 @@
       bookings: [],
       daysOff: [],
       bannedPhones: [],
+      canceledBookings: [],
       telegram: { botToken: '', chatId: '', enabled: false }
     };
     let clientLang = localStorage.getItem('arabuli_lang') || 'ka';
     let currentMode = 'client';
-    const ADMIN_PASSCODE = '960707';
     let adminAuthenticated = false;
+    let adminIdToken = null;
+    let adminTokenExp = 0;
+    let adminEmail = '';
     let secretTapCount = 0;
     let secretTapTimer = null;
     let currentAdminTab = 'calendar';
@@ -842,10 +914,12 @@
           const minMin = Number(s.minMin) || Number(s.maxMin) || 30;
           const maxMin = Number(s.maxMin) || minMin;
           const price = getEffectivePrice(s);
-          const timePart = minMin === maxMin ? `${maxMin} წთ` : `${minMin} წთ • ჯავშანი ${maxMin} წთ`;
+          const t = I18N[clientLang] || I18N.ka;
+          const zoneWord = clientLang === 'en' ? 'zones' : clientLang === 'ru' ? 'зон' : 'ზონა';
+          const timePart = minMin === maxMin ? `${maxMin} ${t.minUnit}` : `${minMin} ${t.minUnit} • ${t.bookedLabel} ${maxMin} ${t.minUnit}`;
           return {
             id: String(s.id),
-            label: `${label} (${timePart} • ${price} ₾${count ? ` • ${count} ზონა` : ''})`,
+            label: `${label} (${timePart} • ${price} ₾${count ? ` • ${count} ${zoneWord}` : ''})`,
             rawName: label,
             minMin,
             maxMin,
@@ -874,26 +948,118 @@
         }
       });
     }
+    let bookingDoneTimer = null;
+    let bookingDoneHideTimer = null;
+    function showBookingDoneModal() {
+      const modal = document.getElementById('bookingDoneModal');
+      const card = document.getElementById('bookingDoneCard');
+      const title = document.getElementById('bookingDoneTitle');
+      const subtitle = document.getElementById('bookingDoneSubtitle');
+      const bar = document.getElementById('bookingDoneProgress');
+      if (!modal || !card) return;
+      if (title) title.textContent = (I18N[clientLang] || I18N.ka).doneReceived;
+      if (subtitle) {
+        subtitle.textContent = '';
+        subtitle.classList.add('hidden');
+      }
+      clearTimeout(bookingDoneTimer);
+      clearTimeout(bookingDoneHideTimer);
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      card.classList.remove('booking-modal-anim');
+      void card.offsetWidth;
+      card.classList.add('booking-modal-anim');
+
+      if (bar) {
+        bar.style.transition = 'none';
+        bar.style.width = '100%';
+        void bar.offsetWidth;
+        requestAnimationFrame(() => {
+          bar.style.transition = 'width 5000ms linear';
+          bar.style.width = '0%';
+        });
+      }
+
+      requestAnimationFrame(() => modal.classList.remove('opacity-0'));
+
+      bookingDoneTimer = setTimeout(() => {
+        modal.classList.add('opacity-0');
+        bookingDoneHideTimer = setTimeout(() => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }, 300);
+      }, 5000);
+    }
+
+    let toastTimer = null;
+    let toastHideTimer = null;
     function showToast(msg, type = 'info') {
-      const c = document.getElementById('toastContainer');
-      if (!c) return;
-      const el = document.createElement('div');
-      const bg = type === 'error' ? 'bg-red-600 text-white' : type === 'success' ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white';
-      el.className = `${bg} rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold shadow-lg pointer-events-auto transition opacity-0 translate-y-2`;
-      el.textContent = msg;
-      c.appendChild(el);
-      requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
-      setTimeout(() => { el.classList.add('opacity-0'); setTimeout(() => el.remove(), 250); }, 3200);
+      const banner = document.getElementById('toastBanner');
+      const inner = document.getElementById('toastBannerInner');
+      if (!banner || !inner) {
+        if (type === 'error') alert(msg);
+        return;
+      }
+      clearTimeout(toastTimer);
+      clearTimeout(toastHideTimer);
+
+      const styleMap = {
+        success: 'bg-emerald-600/95 text-white border-emerald-500',
+        error: 'bg-red-600/95 text-white border-red-500',
+        info: 'bg-slate-900/95 text-white border-slate-700'
+      };
+      inner.className = `rounded-2xl px-4 py-3 shadow-xl border text-xs sm:text-sm font-bold text-center backdrop-blur-md ${styleMap[type] || styleMap.info}`;
+      inner.textContent = String(msg || '');
+
+      banner.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        banner.classList.remove('opacity-0', 'translate-y-2');
+      });
+
+      const duration = type === 'error' ? 4500 : 3200;
+      toastTimer = setTimeout(() => {
+        banner.classList.add('opacity-0', 'translate-y-2');
+        toastHideTimer = setTimeout(() => {
+          banner.classList.add('hidden');
+        }, 300);
+      }, duration);
     }
 
     function saveLocal() {
       try { localStorage.setItem('arabuli_state_v2', JSON.stringify(state)); } catch (e) {}
     }
+    function getCloudPayload() {
+      return {
+        services: (state.services || []).filter(s => s && s.id !== 'svc_custom_active'),
+        bookings: state.bookings || [],
+        daysOff: state.daysOff || [],
+        bannedPhones: state.bannedPhones || [],
+        telegram: { enabled: Boolean(state.telegram && state.telegram.enabled) }
+      };
+    }
     async function saveCloud() {
       saveLocal();
+      const hasToken = adminIdToken && Date.now() < adminTokenExp - 30000;
+      if (!hasToken) {
+        updateSyncBadge(false);
+        return;
+      }
       try {
-        await fetch(FIREBASE_DB_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state) });
-        updateSyncBadge(true);
+        const url = `${FIREBASE_DB_URL}?auth=${encodeURIComponent(adminIdToken)}`;
+        const res = await fetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(getCloudPayload())
+        });
+        if (res.status === 401 || res.status === 403) {
+          adminAuthenticated = false;
+          adminIdToken = null;
+          updateSyncBadge(false);
+          showToast('სესია ამოიწურა — თავიდან შედით ადმინში', 'error');
+          return;
+        }
+        updateSyncBadge(res.ok);
       } catch (e) { updateSyncBadge(false); }
     }
     function loadLocal() {
@@ -907,6 +1073,7 @@
           if (parsed && Array.isArray(parsed.bookings)) state.bookings = parsed.bookings;
           if (parsed && Array.isArray(parsed.daysOff)) state.daysOff = parsed.daysOff;
           if (parsed && Array.isArray(parsed.bannedPhones)) state.bannedPhones = parsed.bannedPhones;
+          if (parsed && Array.isArray(parsed.canceledBookings)) state.canceledBookings = parsed.canceledBookings;
           if (parsed && parsed.telegram && typeof parsed.telegram === 'object') {
             state.telegram = {
               botToken: String(parsed.telegram.botToken || '').trim(),
@@ -920,29 +1087,42 @@
     }
     async function syncFromCloud() {
       try {
-        const res = await fetch(FIREBASE_DB_URL + '?t=' + Date.now());
-        if (!res.ok) throw new Error('err');
-        const data = await res.json();
-        if (data && typeof data === 'object') {
-          const customActive = state.services.find(s => s.id === 'svc_custom_active');
-          if (Array.isArray(data.services) && data.services.length) {
-            state.services = data.services.filter(s => s && s.id !== 'svc_custom_active');
+        const rootUrl = FIREBASE_DB_URL.replace(/\/arabuli_state\.json$/, '');
+        const hasToken = adminIdToken && Date.now() < adminTokenExp - 30000;
+        const q = hasToken ? `?auth=${encodeURIComponent(adminIdToken)}` : '';
+        const [srvRes, daysRes] = await Promise.all([
+          fetch(`${rootUrl}/arabuli_state/services.json${q}`),
+          fetch(`${rootUrl}/arabuli_state/daysOff.json${q}`)
+        ]);
+        if (srvRes.ok) {
+          const srv = await srvRes.json();
+          if (Array.isArray(srv) && srv.length) {
+            const customActive = state.services.find(s => s.id === 'svc_custom_active');
+            state.services = srv.filter(s => s && s.id !== 'svc_custom_active');
+            ensureDefaultServicesPresent();
+            if (customActive) state.services.unshift(customActive);
           }
-          ensureDefaultServicesPresent();
-          if (customActive) state.services.unshift(customActive);
-          state.bookings = Array.isArray(data.bookings) ? data.bookings : state.bookings;
-          state.daysOff = Array.isArray(data.daysOff) ? data.daysOff : [];
-          state.bannedPhones = Array.isArray(data.bannedPhones) ? data.bannedPhones : (state.bannedPhones || []);
-          if (data.telegram && typeof data.telegram === 'object') {
-            state.telegram = {
-              botToken: String(data.telegram.botToken || '').trim(),
-              chatId: String(data.telegram.chatId || '').trim(),
-              enabled: Boolean(data.telegram.enabled)
-            };
-          }
-          saveLocal();
-          renderAll();
         }
+        if (daysRes.ok) {
+          const days = await daysRes.json();
+          if (Array.isArray(days)) state.daysOff = days;
+        }
+        if (hasToken) {
+          const fullRes = await fetch(`${FIREBASE_DB_URL}?auth=${encodeURIComponent(adminIdToken)}`);
+          if (fullRes.ok) {
+            const data = await fullRes.json();
+            if (data && typeof data === 'object') {
+              state.bookings = Array.isArray(data.bookings) ? data.bookings : state.bookings;
+              state.bannedPhones = Array.isArray(data.bannedPhones) ? data.bannedPhones : (state.bannedPhones || []);
+              state.canceledBookings = Array.isArray(data.canceledBookings) ? data.canceledBookings : (state.canceledBookings || []);
+              if (data.telegram && typeof data.telegram === 'object') {
+                state.telegram.enabled = Boolean(data.telegram.enabled);
+              }
+            }
+          }
+        }
+        saveLocal();
+        renderAll();
         updateSyncBadge(true);
       } catch (e) { updateSyncBadge(false); }
     }
@@ -955,20 +1135,14 @@
 
     async function sendTelegramNotification(text, force = false) {
       const tg = state.telegram || {};
-      const token = String(tg.botToken || '').trim();
-      const chatId = String(tg.chatId || '').trim();
-      if ((!force && !tg.enabled) || !token || !chatId) {
-        return { ok: false, reason: 'missing' };
+      if (!force && !tg.enabled) {
+        return { ok: false, reason: 'disabled' };
       }
       try {
-        const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        const res = await fetch(TELEGRAM_WORKER_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: chatId,
-            text: text,
-            parse_mode: 'HTML'
-          })
+          body: JSON.stringify({ text })
         });
         return { ok: res.ok };
       } catch (e) {
@@ -977,28 +1151,57 @@
     }
 
     async function saveTelegramSettings() {
-      const token = (document.getElementById('tgBotToken')?.value || '').trim();
-      const chatId = (document.getElementById('tgChatId')?.value || '').trim();
       const enabled = Boolean(document.getElementById('tgEnabled')?.checked);
-      state.telegram = { botToken: token, chatId: chatId, enabled: enabled };
+      state.telegram = { ...(state.telegram || {}), enabled };
       await saveCloud();
       showToast('Telegram პარამეტრები შენახულია', 'success');
     }
 
     async function testTelegramSettings() {
-      const token = (document.getElementById('tgBotToken')?.value || '').trim();
-      const chatId = (document.getElementById('tgChatId')?.value || '').trim();
       const enabled = Boolean(document.getElementById('tgEnabled')?.checked);
-      state.telegram = { botToken: token, chatId: chatId, enabled: enabled };
+      state.telegram = { ...(state.telegram || {}), enabled };
       const res = await sendTelegramNotification('✅ ტესტ შეტყობინება — Arabuli Therapy ბოტი წარმატებით დაკავშირდა!', true);
       if (res.ok) showToast('ტესტ შეტყობინება გაიგზავნა!', 'success');
-      else if (res.reason === 'missing') showToast('გთხოვთ შეავსოთ Bot Token და Chat ID', 'error');
-      else showToast('შეტყობინება ვერ გაიგზავნა — გადაამოწმეთ Token / Chat ID', 'error');
+      else showToast('შეტყობინება ვერ გაიგზავნა — გადაამოწმეთ Worker', 'error');
     }
 
-    function openLangModal() { const m = document.getElementById('langModal'); if (m) { m.classList.remove('hidden'); m.classList.add('flex'); } }
+    function syncLangModalState() {
+      const saved = localStorage.getItem('arabuli_lang');
+      const active = saved || clientLang || 'ka';
+      const labels = { ka: 'ქართული (KA)', en: 'English (EN)', ru: 'Русский (RU)' };
+      document.querySelectorAll('#langModal [data-lang-choice]').forEach(btn => {
+        const isActive = btn.dataset.langChoice === active;
+        btn.className = isActive
+          ? 'w-full py-3 rounded-2xl bg-slate-900 text-white font-semibold hover:bg-slate-800 transition ring-2 ring-teal-500/40'
+          : 'w-full py-3 rounded-2xl bg-slate-100 text-slate-900 font-semibold hover:bg-slate-200 transition';
+      });
+      const hint = document.getElementById('langModalSavedHint');
+      if (hint) {
+        hint.textContent = saved ? `Active: ${labels[active] || active.toUpperCase()}` : 'First visit (default: KA)';
+      }
+    }
+    function openLangModal() {
+      syncLangModalState();
+      const m = document.getElementById('langModal');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    }
     function closeLangModal() { const m = document.getElementById('langModal'); if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } }
-    function chooseLanguage(lang) { clientLang = lang; localStorage.setItem('arabuli_lang', lang); closeLangModal(); applyClientLanguage(); renderAll(); }
+    function chooseLanguage(lang) {
+      clientLang = lang;
+      localStorage.setItem('arabuli_lang', lang);
+      syncLangModalState();
+      closeLangModal();
+      applyClientLanguage();
+      renderAll();
+    }
+    function resetLanguageChoice() {
+      localStorage.removeItem('arabuli_lang');
+      clientLang = 'ka';
+      syncLangModalState();
+      applyClientLanguage();
+      renderAll();
+      showToast('ენის პარამეტრი გასუფთავდა (KA)', 'info');
+    }
     function applyClientLanguage() {
       const t = I18N[clientLang] || I18N.ka;
       const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
@@ -1280,6 +1483,16 @@
       const modal = document.getElementById('bookingConfirmModal');
       if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
     }
+    async function callBookingWorker(payload) {
+      const res = await fetch(TELEGRAM_WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+      return { ok: res.ok && data && data.ok !== false, status: res.status, data };
+    }
     async function confirmAndSaveBooking() {
       const t = I18N[clientLang] || I18N.ka;
       if (!pendingBooking) return;
@@ -1298,20 +1511,26 @@
         localStorage.setItem('arabuli_my_bookings', JSON.stringify(myIds));
       } catch (e) {}
       pendingBooking = null;
-      await saveCloud();
+      saveLocal();
 
-      const tgLines = [
-        '🆕 <b>ახალი ჯავშანი — Arabuli Therapy</b>',
-        `პროცედურა: ${escapeHtml(createdBooking.serviceName || '')}`,
-        `თარიღი და დრო: ${escapeHtml(createdBooking.date || '')} • ${escapeHtml(createdBooking.startTime || '')} (${Number(createdBooking.durationMin) || 60} წთ)`,
-        `პაციენტი: ${escapeHtml(createdBooking.name || '')}`,
-        `ტელეფონი: ${escapeHtml(createdBooking.phone || '')}`,
-        `ფასი: ${Number(createdBooking.price) || 0} ₾`
-      ];
-      if (createdBooking.comment) {
-        tgLines.push(`კომენტარი: ${escapeHtml(createdBooking.comment)}`);
+      const wr = await callBookingWorker({ action: 'create', booking: createdBooking });
+      if (wr.ok && wr.data) {
+        if (Array.isArray(wr.data.bookings)) state.bookings = wr.data.bookings;
+        if (Array.isArray(wr.data.canceledBookings)) state.canceledBookings = wr.data.canceledBookings;
+        saveLocal();
+      } else {
+        await saveCloud();
+        const tgLines = [
+          '🆕 <b>ახალი ჯავშანი — Arabuli Therapy</b>',
+          `პროცედურა: ${escapeHtml(createdBooking.serviceName || '')}`,
+          `თარიღი და დრო: ${escapeHtml(createdBooking.date || '')} • ${escapeHtml(createdBooking.startTime || '')} (${Number(createdBooking.durationMin) || 60} წთ)`,
+          `პაციენტი: ${escapeHtml(createdBooking.name || '')}`,
+          `ტელეფონი: ${escapeHtml(createdBooking.phone || '')}`,
+          `ფასი: ${Number(createdBooking.price) || 0} ₾`
+        ];
+        if (createdBooking.comment) tgLines.push(`კომენტარი: ${escapeHtml(createdBooking.comment)}`);
+        sendTelegramNotification(tgLines.join('\n'));
       }
-      sendTelegramNotification(tgLines.join('\n'));
 
       selectedStartTime = null;
       const timeSel = document.getElementById('clientTimeInput');
@@ -1323,7 +1542,7 @@
 
       closeBookingConfirmModal();
       renderAll();
-      showToast(t.toastBooked, 'success');
+      showBookingDoneModal();
     }
 
     function openRescheduleModal(id) {
@@ -1392,9 +1611,20 @@
         showToast(t.toastNoSlots, 'error');
         return;
       }
+      const prevDate = b.date, prevTime = b.startTime;
       b.date = newDate;
       b.startTime = newTime;
-      await saveCloud();
+      saveLocal();
+
+      const wr = await callBookingWorker({ action: 'reschedule', id: b.id, phone: b.phone, newDate, newTime });
+      if (wr.ok && wr.data) {
+        if (Array.isArray(wr.data.bookings)) state.bookings = wr.data.bookings;
+        if (Array.isArray(wr.data.canceledBookings)) state.canceledBookings = wr.data.canceledBookings;
+        saveLocal();
+      } else {
+        await saveCloud();
+        sendTelegramNotification(`🔁 <b>ვიზიტი გადაიტანეს</b>\n${escapeHtml(b.name || '')} (${escapeHtml(b.phone || '')})\n${escapeHtml(prevDate)} ${escapeHtml(prevTime)} ➡️ <b>${escapeHtml(newDate)} ${escapeHtml(newTime)}</b>`);
+      }
       closeRescheduleModal();
       renderAll();
       showToast(t.toastRescheduled, 'success');
@@ -1404,12 +1634,19 @@
       const t = I18N[clientLang] || I18N.ka;
       const card = document.getElementById('clientMyBookingsCard');
       const list = document.getElementById('clientMyBookingsList');
+      const countBadge = document.getElementById('clientMyBookingsCount');
       if (!card || !list) return;
       const phoneNorm = normalizePhone(document.getElementById('clientPhone')?.value || '');
       let myIds = [];
       try { myIds = JSON.parse(localStorage.getItem('arabuli_my_bookings') || '[]'); } catch (e) {}
       const mine = (state.bookings || []).filter(b => b && b.type !== 'break' && (myIds.includes(b.id) || (phoneNorm.length >= 9 && normalizePhone(b.phone) === phoneNorm)));
-      if (!mine.length) { card.classList.add('hidden'); return; }
+      if (!mine.length) {
+        card.classList.add('hidden');
+        if (countBadge) countBadge.textContent = '0';
+        list.innerHTML = '';
+        return;
+      }
+      if (countBadge) countBadge.textContent = String(mine.length);
       card.classList.remove('hidden');
       list.innerHTML = mine.map(b => `
         <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2">
@@ -1424,10 +1661,36 @@
         </div>
       `).join('');
     }
+    function isWithinOneHourNotice(target) {
+      if (!target || !target.date || !target.startTime) return false;
+      // Fast UX hint using Georgia standard offset; Worker enforces authoritative cutoff (409).
+      const startMs = new Date(`${target.date}T${target.startTime}:00+04:00`).getTime();
+      return !Number.isNaN(startMs) && (startMs - Date.now()) < 60 * 60 * 1000;
+    }
     async function cancelClientBooking(id) {
       const t = I18N[clientLang] || I18N.ka;
-      state.bookings = (state.bookings || []).filter(b => b.id !== id);
-      await saveCloud();
+      const target = (state.bookings || []).find(b => b.id === id);
+      if (!target) return;
+      const wr = await callBookingWorker({ action: 'cancel', id: target.id, phone: target.phone });
+      if (wr.status === 409) {
+        showToast(t.cancelTooClose, 'error');
+        return;
+      }
+      if (wr.ok && wr.data) {
+        if (Array.isArray(wr.data.bookings)) state.bookings = wr.data.bookings;
+        if (Array.isArray(wr.data.canceledBookings)) state.canceledBookings = wr.data.canceledBookings;
+        saveLocal();
+      } else {
+        if (isWithinOneHourNotice(target)) {
+          showToast(t.cancelTooClose, 'error');
+          return;
+        }
+        state.bookings = (state.bookings || []).filter(b => b.id !== id);
+        if (!Array.isArray(state.canceledBookings)) state.canceledBookings = [];
+        state.canceledBookings.push({ ...target, status: 'canceled', canceledAt: new Date().toISOString() });
+        await saveCloud();
+        sendTelegramNotification(`❌ <b>ვიზიტი გაუქმდა</b>\n${escapeHtml(target.serviceName || '')}\n${escapeHtml(target.date)} • ${escapeHtml(target.startTime)}\n${escapeHtml(target.name || '')} (${escapeHtml(target.phone || '')})`);
+      }
       renderAll();
       showToast(t.toastCanceled, 'info');
     }
@@ -1459,16 +1722,47 @@
       const m = document.getElementById('adminPassModal');
       if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
     }
-    function verifyAdminPass() {
+    async function signInAdminWithEmailPassword(email, password) {
+      const res = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(FIREBASE_API_KEY)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password, returnSecureToken: true })
+        }
+      );
+      const data = await res.json();
+      if (!res.ok || !data.idToken) {
+        throw new Error(data?.error?.message || 'AUTH_FAILED');
+      }
+      adminIdToken = data.idToken;
+      adminEmail = data.email || email;
+      adminTokenExp = Date.now() + (Number(data.expiresIn) || 3600) * 1000;
+      return data;
+    }
+    async function verifyAdminPass() {
+      const emailInp = document.getElementById('adminEmailInput');
       const inp = document.getElementById('adminPassInput');
       const err = document.getElementById('adminPassErr');
-      if ((inp?.value || '').trim() === ADMIN_PASSCODE) {
+      const email = (emailInp?.value || '').trim();
+      const pass = (inp?.value || '').trim();
+      if (!email || !pass) {
+        if (err) { err.textContent = 'შეიყვანეთ მეილი და პაროლი!'; err.classList.remove('hidden'); }
+        return;
+      }
+      try {
+        await signInAdminWithEmailPassword(email, pass);
         adminAuthenticated = true;
+        if (err) err.classList.add('hidden');
+        if (inp) inp.value = '';
         closeAdminPassModal();
+        await syncFromCloud();
         enterAdminMode();
         showToast('მოგესალმებით ადმინ პანელში', 'success');
-      } else {
-        if (err) err.classList.remove('hidden');
+      } catch (e) {
+        adminAuthenticated = false;
+        adminIdToken = null;
+        if (err) { err.textContent = 'არასწორი მეილი ან პაროლი!'; err.classList.remove('hidden'); }
         if (inp) { inp.value = ''; inp.focus(); }
       }
     }
@@ -1764,6 +2058,23 @@
         `).join('');
       }
 
+      const canceledWrap = document.getElementById('adminCanceledList');
+      const canceledCnt = document.getElementById('adminCanceledCount');
+      const canceled = state.canceledBookings || [];
+      if (canceledCnt) canceledCnt.textContent = String(canceled.length);
+      if (canceledWrap) {
+        if (!canceled.length) canceledWrap.innerHTML = `<div class="p-5 text-center text-xs text-slate-500">გაუქმებული ვიზიტები არ არის.</div>`;
+        else canceledWrap.innerHTML = canceled.slice().reverse().map(b => `
+          <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 opacity-60 bg-slate-50/60">
+            <div class="space-y-0.5">
+              <div class="font-bold text-slate-700 line-through">${escapeHtml(b.name || '—')} <span class="text-xs font-semibold text-slate-500">• ${escapeHtml(b.phone || '')}</span></div>
+              <div class="text-xs text-slate-500">${escapeHtml(b.serviceName || '')} • ${escapeHtml(b.date || '')} ${escapeHtml(b.startTime || '')}</div>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-200 self-start sm:self-center">გაუქმებული</span>
+          </div>
+        `).join('');
+      }
+
       const bannedWrap = document.getElementById('adminBannedList');
       if (bannedWrap) {
         const banned = state.bannedPhones || [];
@@ -1776,13 +2087,9 @@
         `).join('');
       }
 
-      const tg = state.telegram || { botToken: '', chatId: '', enabled: false };
+      const tg = state.telegram || { enabled: false };
       const tgEn = document.getElementById('tgEnabled');
-      const tgTok = document.getElementById('tgBotToken');
-      const tgChat = document.getElementById('tgChatId');
       if (tgEn) tgEn.checked = Boolean(tg.enabled);
-      if (tgTok) tgTok.value = tg.botToken || '';
-      if (tgChat) tgChat.value = tg.chatId || '';
     }
     function exportFinanceCSV() {
       const rows = getFilteredFinanceBookings();
