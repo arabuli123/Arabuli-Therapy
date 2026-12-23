@@ -806,10 +806,12 @@
     };
     let clientLang = localStorage.getItem('arabuli_lang') || 'ka';
     let currentMode = 'client';
+    const ADMIN_AUTH_STORAGE_KEY = 'arabuli_admin_auth_v1';
     let adminAuthenticated = false;
     let adminIdToken = null;
     let adminTokenExp = 0;
     let adminEmail = '';
+    let adminRefreshToken = '';
     let secretTapCount = 0;
     let secretTapTimer = null;
     let currentAdminTab = 'calendar';
@@ -1737,7 +1739,9 @@
       }
       adminIdToken = data.idToken;
       adminEmail = data.email || email;
+      adminRefreshToken = data.refreshToken || '';
       adminTokenExp = Date.now() + (Number(data.expiresIn) || 3600) * 1000;
+      persistAdminAuthSession();
       return data;
     }
     async function verifyAdminPass() {
@@ -2833,17 +2837,91 @@
       renderAdminServices();
     }
 
+    function persistAdminAuthSession() {
+      try {
+        if (!adminRefreshToken && !adminIdToken) {
+          sessionStorage.removeItem(ADMIN_AUTH_STORAGE_KEY);
+          return;
+        }
+        sessionStorage.setItem(ADMIN_AUTH_STORAGE_KEY, JSON.stringify({
+          email: adminEmail || '',
+          idToken: adminIdToken || '',
+          refreshToken: adminRefreshToken || '',
+          exp: adminTokenExp || 0
+        }));
+      } catch (e) {}
+    }
+    function clearAdminAuthSession() {
+      adminAuthenticated = false;
+      adminIdToken = null;
+      adminTokenExp = 0;
+      adminRefreshToken = '';
+      try { sessionStorage.removeItem(ADMIN_AUTH_STORAGE_KEY); } catch (e) {}
+    }
+    async function refreshAdminIdTokenIfNeeded() {
+      if (adminIdToken && Date.now() < adminTokenExp - 30000) {
+        adminAuthenticated = true;
+        return true;
+      }
+      if (!adminRefreshToken) return false;
+      try {
+        const res = await fetch(
+          `https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(FIREBASE_API_KEY)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+              grant_type: 'refresh_token',
+              refresh_token: adminRefreshToken
+            }).toString()
+          }
+        );
+        const data = await res.json();
+        if (!res.ok || !data.id_token) {
+          clearAdminAuthSession();
+          return false;
+        }
+        adminIdToken = data.id_token;
+        adminRefreshToken = data.refresh_token || adminRefreshToken;
+        adminTokenExp = Date.now() + (Number(data.expires_in) || 3600) * 1000;
+        adminAuthenticated = true;
+        persistAdminAuthSession();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+    async function restoreAdminAuthSession() {
+      try {
+        const raw = sessionStorage.getItem(ADMIN_AUTH_STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return false;
+        adminEmail = String(parsed.email || '');
+        adminIdToken = String(parsed.idToken || '');
+        adminRefreshToken = String(parsed.refreshToken || '');
+        adminTokenExp = Number(parsed.exp) || 0;
+        if (adminIdToken && Date.now() < adminTokenExp - 30000) {
+          adminAuthenticated = true;
+          return true;
+        }
+        return await refreshAdminIdTokenIfNeeded();
+      } catch (e) {
+        return false;
+      }
+    }
     function checkAdminRoute() {
       const params = new URLSearchParams(window.location.search);
       const path = (window.location.pathname || '').replace(/\/+$/, '');
       const hash = (window.location.hash || '').replace(/^#\/?/, '');
       if (params.get('admin') === '1' || path.endsWith('/112333') || hash === '112333') {
-        openAdminPassModal();
+        if (adminAuthenticated) enterAdminMode();
+        else openAdminPassModal();
       }
     }
 
     window.addEventListener('hashchange', checkAdminRoute);
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       loadLocal();
       const dateInp = document.getElementById('clientDate');
       const minD = getMinAllowedDateISO();
@@ -2855,9 +2933,18 @@
       });
       applyClientLanguage();
       renderAll();
-      syncFromCloud();
+      const restoredAdmin = await restoreAdminAuthSession();
+      await syncFromCloud();
       if (!localStorage.getItem('arabuli_lang')) openLangModal();
-      checkAdminRoute();
+      const params = new URLSearchParams(window.location.search);
+      const path = (window.location.pathname || '').replace(/\/+$/, '');
+      const hash = (window.location.hash || '').replace(/^#\/?/, '');
+      const wantsAdmin = params.get('admin') === '1' || path.endsWith('/112333') || hash === '112333';
+      if (restoredAdmin && wantsAdmin) {
+        enterAdminMode();
+      } else {
+        checkAdminRoute();
+      }
     });
   </script>
 </body>
