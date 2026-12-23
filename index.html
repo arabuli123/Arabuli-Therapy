@@ -436,12 +436,20 @@
             <button type="button" onclick="shiftAdminDate(1)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">▶</button>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="refreshCalendarNow()" id="btnRefreshCalendar" class="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-200 transition">🔄 განახლება</button>
             <button type="button" onclick="toggleAdminDayOff()" id="btnToggleDayOff" class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold hover:bg-amber-100">დასვენების დღედ მონიშვნა</button>
             <button type="button" onclick="openAdminNewBookingModal()" class="px-3 py-1.5 rounded-xl bg-accent text-white text-xs font-bold hover:bg-accentHover">+ ჯავშნის დამატება</button>
           </div>
         </div>
         <div class="cal-scroll overflow-x-auto">
           <div id="adminCalendarGrid" class="min-w-[640px] p-3"></div>
+        </div>
+        <div class="px-4 py-3 border-t border-slate-200 bg-slate-50/70 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-extrabold text-slate-800">გაუქმებული პროცედურები (არჩეულ დღეებში)</h4>
+            <span id="adminCalCanceledCount" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200">0</span>
+          </div>
+          <div id="adminCalCanceledList" class="space-y-1.5 text-xs"></div>
         </div>
       </div>
 
@@ -1035,6 +1043,7 @@
       return {
         services: (state.services || []).filter(s => s && s.id !== 'svc_custom_active'),
         bookings: state.bookings || [],
+        canceledBookings: state.canceledBookings || [],
         daysOff: state.daysOff || [],
         bannedPhones: state.bannedPhones || [],
         telegram: { enabled: Boolean(state.telegram && state.telegram.enabled) }
@@ -1851,7 +1860,8 @@
             style="height:${rowH}px"
             class="border-b border-slate-100 hover:bg-teal-50/50 cursor-pointer"></div>
         `).join('');
-        const cardsHtml = dayBookings.map(b => {
+        const dayCanceled = (state.canceledBookings || []).filter(b => b && b.date === dateStr);
+        const activeCardsHtml = dayBookings.map(b => {
           const s = Math.max(CAL_START_MIN, timeToMinutes(b.startTime));
           const dur = Math.max(30, Number(b.durationMin) || 60);
           const top = ((s - CAL_START_MIN) / 30) * rowH;
@@ -1860,12 +1870,27 @@
           const cls = isBreak ? 'bg-slate-200 text-slate-700 border-slate-300' : 'bg-teal-600 text-white border-teal-700';
           return `<div draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${escapeHtml(b.id)}')"
             onclick="event.stopPropagation(); openAdminEditBookingModal('${escapeHtml(b.id)}')"
-            style="top:${top}px; height:${height}px"
+            style="top:${top}px; height:${height}px; z-index:20;"
             class="absolute left-1 right-1 rounded-xl border px-2 py-1 text-[11px] font-bold overflow-hidden cursor-grab shadow-sm ${cls}">
             <div class="truncate">${escapeHtml(b.startTime)} • ${escapeHtml(isBreak ? (b.serviceName || 'შესვენება') : (b.name || 'პაციენტი'))}</div>
             ${!isBreak ? `<div class="text-[10px] opacity-90 truncate">${escapeHtml(b.serviceName || '')} • ${Number(b.price) || 0} ₾</div>` : ''}
           </div>`;
         }).join('');
+        const canceledCardsHtml = dayCanceled.map((b, idx) => {
+          const s = Math.max(CAL_START_MIN, timeToMinutes(b.startTime));
+          const dur = Math.max(30, Number(b.durationMin) || 60);
+          const top = ((s - CAL_START_MIN) / 30) * rowH;
+          const height = Math.max(28, (dur / 30) * rowH - 4);
+          const offsetLeft = 6 + (idx % 2) * 18;
+          return `<div onclick="event.stopPropagation(); openAdminNewBookingModal('${dateStr}','${escapeHtml(b.startTime || '12:00')}')"
+            title="გაუქმებული ჯავშანი (დრო თავისუფალია — დააჭირეთ ახლის ჩასაწერად)"
+            style="top:${top}px; height:${height}px; left:${offsetLeft}px; right:6px; z-index:10;"
+            class="absolute rounded-xl border border-dashed border-red-300/80 bg-red-50/55 text-red-900/60 px-2 py-1 text-[10px] font-semibold overflow-hidden pointer-events-auto cursor-pointer opacity-55">
+            <div class="truncate line-through">${escapeHtml(b.startTime || '')} • ${escapeHtml(b.name || 'პაციენტი')} (გაუქმდა)</div>
+            <div class="text-[9px] truncate">${escapeHtml(b.serviceName || '')}</div>
+          </div>`;
+        }).join('');
+        const cardsHtml = canceledCardsHtml + activeCardsHtml;
         return `<div class="flex-1 min-w-[240px] border-l border-slate-200 ${off ? 'bg-amber-50/40' : 'bg-white'}">
           <div class="sticky top-0 bg-white border-b border-slate-200 py-2 px-3 text-xs font-extrabold text-slate-900 flex justify-between">
             <span>${escapeHtml(dateStr)}</span>
@@ -1881,6 +1906,42 @@
       </div>`;
 
       grid.innerHTML = `<div class="flex border border-slate-200 rounded-2xl overflow-hidden">${timesCol}${buildDayCol(d1)}${buildDayCol(d2)}</div>`;
+      renderAdminCalendarCanceled(d1, d2);
+    }
+    function renderAdminCalendarCanceled(d1, d2) {
+      const wrap = document.getElementById('adminCalCanceledList');
+      const cnt = document.getElementById('adminCalCanceledCount');
+      if (!wrap || !cnt) return;
+      const canceledAll = Array.isArray(state.canceledBookings) ? state.canceledBookings : [];
+      const dayCanceled = canceledAll.filter(b => b && (b.date === d1 || b.date === d2));
+      const rows = dayCanceled.length ? dayCanceled : canceledAll.slice(-5);
+      cnt.textContent = String(dayCanceled.length);
+      if (!rows.length) {
+        wrap.innerHTML = '<div class="text-slate-500">გაუქმებული პროცედურები არ არის.</div>';
+        return;
+      }
+      wrap.innerHTML = rows.slice().reverse().map(b => `
+        <div class="rounded-xl bg-white border border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 opacity-75">
+          <div>
+            <span class="font-bold text-slate-700 line-through">${escapeHtml(b.name || '—')}</span>
+            <span class="text-slate-500"> • ${escapeHtml(b.serviceName || '')} • ${escapeHtml(b.date || '')} ${escapeHtml(b.startTime || '')}</span>
+            ${b.phone ? `<span class="text-slate-400"> • ${escapeHtml(b.phone)}</span>` : ''}
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200">გაუქმებული</span>
+        </div>
+      `).join('');
+    }
+    async function refreshCalendarNow() {
+      const btn = document.getElementById('btnRefreshCalendar');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ განახლება...'; }
+      try {
+        await restoreAdminAuthSession();
+        await syncFromCloud();
+        renderAdminCalendar();
+        showToast('კალენდარი განახლდა', 'success');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🔄 განახლება'; }
+      }
     }
     async function handleAdminDrop(e, newDate, newTime) {
       e.preventDefault();
