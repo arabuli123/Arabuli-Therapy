@@ -1430,8 +1430,10 @@
       });
       return Array.from(result.values());
     }
+    let saveSeq = 0, savesRunning = 0;
     function saveCloud() {
-      const run = saveQueue.then(writeCloud);
+      saveSeq++; savesRunning++;
+      const run = saveQueue.then(writeCloud).finally(() => { savesRunning--; });
       saveQueue = run.catch(() => {});
       return run;
     }
@@ -1471,12 +1473,71 @@
       } catch (e) {}
       return fail('ცვლილება ბაზაში ვერ შეინახა. სცადეთ თავიდან.');
     }
+    const SEED_ATHLETES = [
+      ['ლევან საგინაშვილი', 'მკლავჭიდი'],
+      ['ირაკლი ზირაქაშვილი', 'მკლავჭიდი'],
+      ['ნუგზარ ჭიკაძე', 'მკლავჭიდი'],
+      ['ზურა თავბერიძე', 'მკლავჭიდი'],
+      ['ლუკა ცინაძე', 'მკლავჭიდი'],
+      ['ვალა იჩქითი', 'მკლავჭიდი'],
+      ['ბექა ბოგვერაძე', 'მკლავჭიდი'],
+      ['სანდრო ლაბაძე', 'მკლავჭიდი'],
+      ['ზვიად ლომსაძე', 'მკლავჭიდი'],
+      ['ლაშა გურული', 'კრივი'],
+      ['გიორგი ჭიღლაძე', 'კრივი'],
+      ['გიორგი ყურშტაშვილი', 'კრივი'],
+      ['გიორგი გიგნიაშვილი', 'კრივი'],
+      ['ლუკა კვირიკაძე', 'კრივი'],
+      ['ციტნე სულთანიშვილი', 'MMA'],
+      ['დიმიტრი ბოლქვაძე', 'MMA'],
+      ['თორნიკე გიგაური', 'MMA'],
+      ['გიორგი ფოლადაშვილი', 'MMA'],
+      ['რაულ თუტარაული', 'MMA'],
+      ['ბიძინა გავაშელიშვილი', 'MMA'],
+      ['გივი მაჭარაშვილი', 'თავისუფალი ჭიდაობა'],
+      ['მირიან მაისურაძე', 'თავისუფალი ჭიდაობა'],
+      ['ავთანდილ კენჭაძე', 'თავისუფალი ჭიდაობა'],
+      ['ნიკოლოზ კახელაშვილი', 'ბერძნულ-რომაული ჭიდაობა'],
+      ['მიხეილ ქაჯაია', 'ბერძნულ-რომაული ჭიდაობა'],
+      ['ნიკო მაისურაძე', 'კროსფიტი'],
+      ['ბექა კვერნაძე', 'კროსფიტი'],
+      ['ჭაბუკა ჭიღლაძე', 'სტრონგმენი'],
+      ['შოთა გოგბერიშვილი', 'სტრონგმენი'],
+      ['ნიკა ლეკაიძე', 'სტრონგმენი'],
+      ['გიორგი თუთარაშვილი', 'ბოდიბილდინგი'],
+      ['მინდია ჭინჭარაული', 'ბოდიბილდინგი'],
+      ['გიორგი ადიკაშვილი', 'ბოდიბილდინგი'],
+      ['თენგო ზირაქაშვილი', 'ძიუდო'],
+      ['გიორგი ჩიხელიძე', 'ძიუდო'],
+      ['საბა ინანეიშვილი', 'ძიუდო'],
+      ['ტორნიკე ფოლადაშვილი', 'ძიუდო'],
+      ['გიგა ოჩხიკიძე', 'ძალოსნობა']
+    ];
+    // Adds the list once; after the admin saves, deleted athletes stay deleted.
+    function seedAthletes() {
+      const sc = state.showcase;
+      if (!sc || sc.athleteSeed) return;
+      const list = Array.isArray(sc.athletes) ? sc.athletes.slice() : [];
+      SEED_ATHLETES.forEach(([name, role], i) => {
+        if (!list.some(a => a && a.name === name)) list.push({ id: 'ath_s' + (i + 1), name, role, photo: '' });
+      });
+      sc.athletes = list;
+      sc.athleteSeed = 1;
+    }
+    // Neutral placeholder with initials, so nobody is shown with another person's photo.
+    function athletePlaceholder(name) {
+      const initials = String(name || '').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join(' ');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="360"><rect width="300" height="360" fill="#1e293b"/><text x="150" y="175" font-size="76" font-family="sans-serif" fill="#5eead4" text-anchor="middle">${initials}</text></svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
     function applySavedShowcase(saved) {
       if (!saved || typeof saved !== 'object') return;
       // Firebase omits empty lists, so missing ones must not fall back to the defaults.
-      state.showcase = { ...state.showcase, athletes: [], customItems: [], servicePhotos: {}, ...saved };
+      state.showcase = { ...state.showcase, athletes: [], customItems: [], servicePhotos: {}, athleteSeed: 0, ...saved };
+      seedAthletes();
     }
     function loadLocal() {
+      setTimeout(seedAthletes, 0);
       try {
         const raw = localStorage.getItem('arabuli_state_v2');
         if (raw) {
@@ -2303,16 +2364,6 @@
 
       const listEl = document.getElementById('proceduresShowcaseList');
       if (listEl) {
-        const customBlocks = (sc.customItems || []).map(item => `
-          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 flex flex-col sm:flex-row gap-4 items-start">
-            <img src="${escapeHtml(item.photo || DEMO_PHOTOS.other)}" alt="${escapeHtml(item.title || '')}"
-              class="w-full sm:w-40 h-32 rounded-xl object-cover border border-slate-200 shrink-0" />
-            <div class="flex-1 space-y-1.5">
-              <div class="font-extrabold text-base text-slate-900">${escapeHtml(item.title || 'პროცედურა')}</div>
-              <p class="text-xs sm:text-sm text-slate-600 whitespace-pre-line">${escapeHtml(item.desc || '')}</p>
-            </div>
-          </div>
-        `).join('');
         const services = (state.services || []).filter(s => s && s.id !== 'svc_custom_active' && s.showOnMain !== false);
         const svcBlocks = services.map(s => {
           const name = (s.names && s.names.ka) || s.id;
@@ -2343,15 +2394,25 @@
             </div>
           `;
         }).join('');
-        listEl.innerHTML = customBlocks + svcBlocks + techniqueCards('');
+        listEl.innerHTML = svcBlocks + extraProcedures().map(procedureBanner).join('');
       }
 
       const athEl = document.getElementById('athletesGrid');
       if (athEl) {
-        athEl.innerHTML = (sc.athletes || []).map(a => `
+        const sportOrder = [...new Set(SEED_ATHLETES.map(x => x[1]))];
+        const groups = new Map();
+        (sc.athletes || []).forEach(a => {
+          const sport = String(a.role || '').trim() || 'ათლეტი';
+          if (!groups.has(sport)) groups.set(sport, []);
+          groups.get(sport).push(a);
+        });
+        const rank = sport => { const k = sportOrder.indexOf(sport); return k === -1 ? sportOrder.length : k; };
+        athEl.innerHTML = [...groups.keys()].sort((x, y) => rank(x) - rank(y)).map(sport => `
+          <h4 class="col-span-full font-extrabold text-base sm:text-lg text-slate-900 border-b-2 border-teal-500 pb-1 mt-2">${escapeHtml(sport)}</h4>
+        ` + groups.get(sport).map(a => `
           <div class="rounded-2xl overflow-hidden bg-slate-800 border border-slate-200/80 shadow-sm relative">
             <div class="relative h-52 sm:h-60">
-              <img src="${escapeHtml(a.photo || DEMO_PHOTOS[a.id] || DEMO_PHOTOS.ath_1)}"
+              <img src="${escapeHtml(a.photo || DEMO_PHOTOS[a.id] || athletePlaceholder(a.name))}"
                 alt="${escapeHtml(a.name || '')}"
                 class="w-full h-full object-cover" />
               <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent"></div>
@@ -2364,7 +2425,7 @@
               </div>
             </div>
           </div>
-        `).join('');
+        `).join('')).join('');
       }
       renderHubCarousels();
     }
@@ -2402,12 +2463,54 @@
     }
 
     const EXTRA_TECHNIQUES = ['ღრმა ქსოვილური მასაჟი', 'ტრიგერული წერტილების მასაჟი', 'სპორტული მასაჟი', 'გრასტონის ტექნიკა'];
+    // Procedures that are not bookable services: main-page techniques and custom blocks.
+    function extraProcedures() {
+      ensureShowcaseState();
+      const shown = new Set((state.services || []).filter(x => x.showOnMain !== false).map(x => x.names && x.names.ka));
+      const custom = (state.showcase.customItems || []).map((c, i) => {
+        if (!c.id) c.id = 'cus_' + Date.now() + '_' + i;
+        return { id: c.id, names: { ka: c.title || 'პროცედურა' }, descs: { ka: c.desc || '' }, cover: c.photo, extra: true };
+      });
+      const tech = EXTRA_TECHNIQUES.map((t, i) => ({ id: 'tech_' + i, names: { ka: t }, extra: true })).filter(x => !shown.has(x.names.ka));
+      return custom.concat(tech);
+    }
+    // Services have the booking button unless switched off; the other procedures only if switched on.
+    function canBookProcedure(id, isExtra) {
+      const flag = state.showcase?.bookButton?.[id];
+      return flag === undefined ? !isExtra : Boolean(flag);
+    }
+    function setBookButton(id, on) {
+      ensureShowcaseState();
+      if (!state.showcase.bookButton) state.showcase.bookButton = {};
+      state.showcase.bookButton[id] = Boolean(on);
+      renderShowcaseView();
+      renderHubCarousels();
+    }
+    function procedureBanner(x) {
+      const name = x.names.ka;
+      const desc = (x.descs && x.descs.ka) || 'დეტალური ინფორმაცია და ფოტომასალა.';
+      const cover = (state.showcase.servicePhotos[x.id] || [])[0] || x.cover || DEMO_PHOTOS.other;
+      return `
+        <div class="relative rounded-3xl overflow-hidden bg-gradient-to-r from-[#08242a] via-[#0d353c] to-[#10424a] min-h-[165px] sm:min-h-[185px] flex items-center text-white shadow-sm">
+          <div class="absolute inset-0 pointer-events-none overflow-hidden">
+            <img src="${escapeHtml(cover)}" alt="${escapeHtml(name)}" class="w-full h-full object-cover object-right hero-photo-fade opacity-90" />
+            <div class="absolute inset-0 bg-gradient-to-r from-[#08242a] via-[#08242a]/78 via-[38%] to-transparent"></div>
+          </div>
+          <div class="relative z-10 w-full sm:w-[62%] p-5 sm:p-6 space-y-2.5">
+            <h4 class="font-extrabold text-lg sm:text-xl text-white leading-tight">${escapeHtml(name)}</h4>
+            <p class="text-xs sm:text-sm text-teal-100/90 line-clamp-2">${escapeHtml(desc)}</p>
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button type="button" onclick="openProcedureDetailModal('${escapeHtml(x.id)}')" class="px-4 py-2 rounded-xl bg-accent hover:bg-accentHover text-white text-xs font-extrabold shadow transition">გაიგე მეტი</button>
+            </div>
+          </div>
+        </div>`;
+    }
     function techniqueCards(extraClass) {
       const shown = new Set((state.services || []).filter(x => x.showOnMain !== false).map(x => x.names && x.names.ka));
-      return EXTRA_TECHNIQUES.filter(t => !shown.has(t)).map(t => `
-        <div class="${extraClass} rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-          <img src="${DEMO_PHOTOS.other}" alt="${t}" class="w-full h-32 object-cover" />
-          <div class="p-3 font-extrabold text-sm text-slate-900">${t}</div>
+      return EXTRA_TECHNIQUES.map((t, i) => ({ t, id: 'tech_' + i })).filter(x => !shown.has(x.t)).map(({ t, id }) => `
+        <div onclick="openProcedureDetailModal('${id}')" class="${extraClass} rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden cursor-pointer">
+          <img src="${escapeHtml((state.showcase.servicePhotos[id] || [])[0] || DEMO_PHOTOS.other)}" alt="${t}" class="w-full h-32 object-cover" />
+          <div class="p-3 font-extrabold text-sm text-slate-900 truncate">${t}</div>
         </div>`).join('');
     }
 
@@ -2428,7 +2531,7 @@
               <div class="relative">
                 <img src="${escapeHtml(cover)}" alt="${escapeHtml(name)}" class="w-full h-32 object-cover" />
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent"></div>
-                <span class="absolute bottom-2 right-2 px-2.5 py-0.5 rounded-lg bg-[#0d353c]/95 text-white text-[11px] font-extrabold backdrop-blur-sm shadow">
+                <span class="${canBookProcedure(s.id) ? '' : 'hidden'} absolute bottom-2 right-2 px-2.5 py-0.5 rounded-lg bg-[#0d353c]/95 text-white text-[11px] font-extrabold backdrop-blur-sm shadow">
                   ჩაწერა
                 </span>
               </div>
@@ -2452,7 +2555,7 @@
           <div onclick="openShowcaseSubpage('athletes')"
             class="auto-carousel-item rounded-2xl overflow-hidden bg-slate-800 border border-white/10 cursor-pointer active:scale-[0.98] transition relative">
             <div class="relative h-36">
-              <img src="${escapeHtml(a.photo || DEMO_PHOTOS[a.id] || DEMO_PHOTOS.ath_1)}"
+              <img src="${escapeHtml(a.photo || DEMO_PHOTOS[a.id] || athletePlaceholder(a.name))}"
                 alt="${escapeHtml(a.name || '')}"
                 class="w-full h-full object-cover" />
               <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent"></div>
@@ -2583,7 +2686,8 @@
 
     function openProcedureDetailModal(serviceId) {
       ensureShowcaseState();
-      const s = (state.services || []).find(x => String(x.id) === String(serviceId));
+      const s = (state.services || []).find(x => String(x.id) === String(serviceId))
+        || extraProcedures().find(x => x.id === serviceId);
       if (!s) return;
       pendingDetailServiceId = serviceId;
       const name = (s.names && s.names.ka) || s.id;
@@ -2591,10 +2695,12 @@
       const photos = Array.isArray(state.showcase.servicePhotos[s.id]) ? state.showcase.servicePhotos[s.id] : [];
       document.getElementById('procDetailTitle').textContent = name;
       document.getElementById('procDetailDesc').textContent = desc;
-      document.getElementById('procDetailMeta').innerHTML = `
+      document.getElementById('procDetailMeta').innerHTML = s.extra ? '' : `
         <span class="px-4 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-sm sm:text-base font-extrabold">⏱ ${s.minMin === s.maxMin ? s.maxMin : (s.minMin + '–' + s.maxMin)} წთ</span>
         <span class="px-4 py-1.5 rounded-xl bg-teal-50 border border-teal-200 text-accent text-base sm:text-lg font-extrabold">${getEffectivePrice(s)} ₾</span>
       `;
+      const bookBtn = document.getElementById('procDetailBookBtn');
+      if (bookBtn) bookBtn.classList.toggle('hidden', !canBookProcedure(serviceId, s.extra));
       const blocks = ensureServiceBlocks(serviceId);
       const blocksEl = document.getElementById('procDetailBlocks');
       const descEl = document.getElementById('procDetailDesc');
@@ -2609,7 +2715,7 @@
         if (descEl) descEl.classList.remove('hidden');
         if (photosEl) {
           photosEl.classList.remove('hidden');
-          const gallery = photos.length ? photos : [DEMO_PHOTOS[s.id] || DEMO_PHOTOS.other];
+          const gallery = photos.length ? photos : [s.cover || DEMO_PHOTOS[s.id] || DEMO_PHOTOS.other];
           photosEl.innerHTML = gallery.map(url =>
             `<img src="${escapeHtml(url)}" class="w-full h-48 object-cover rounded-2xl border border-slate-200" />`
           ).join('');
@@ -2633,7 +2739,9 @@
     function bookFromProcedureDetail() {
       const id = pendingDetailServiceId;
       closeProcedureDetailModal();
-      if (id) bookServiceDirect(id);
+      if (!id) return;
+      if ((state.services || []).some(x => String(x.id) === String(id))) bookServiceDirect(id);
+      else switchClientSubView('booking');
     }
     function bookServiceDirect(serviceId) {
       switchClientSubView('booking');
@@ -2673,13 +2781,14 @@
         `).join('');
         const addBtn = `<button type="button" onclick="addCustomShowcaseItem()" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">+ ახალი პროცედურის ბლოკი (ფოტო + დახასიათება)</button>`;
         const services = (state.services || []).filter(s => s && s.id !== 'svc_custom_active');
-        const svcHtml = services.map(s => {
+        const svcHtml = services.concat(extraProcedures()).map(s => {
           const name = (s.names && s.names.ka) || s.id;
           const photos = Array.isArray(sc.servicePhotos[s.id]) ? sc.servicePhotos[s.id] : [];
           return `
             <details class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs" ${openAdminServices.has(String(s.id)) ? 'open' : ''} ontoggle="this.open ? openAdminServices.add('${escapeHtml(s.id)}') : openAdminServices.delete('${escapeHtml(s.id)}')">
               <summary class="cursor-pointer font-extrabold text-slate-900 text-sm">${escapeHtml(name)} <span class="font-semibold text-slate-400 text-xs">· ${photos.length} ფოტო · ${ensureServiceBlocks(s.id).length} ბლოკი</span></summary>
               <div class="space-y-2 pt-2">
+              <label class="flex items-center gap-2 font-bold text-slate-800"><input type="checkbox" ${canBookProcedure(s.id, s.extra) ? 'checked' : ''} onchange="setBookButton('${escapeHtml(s.id)}', this.checked)" /> „ჩაწერა“ ღილაკი ჩანდეს</label>
               <div class="flex flex-wrap items-center gap-2">
                 <label class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 font-bold cursor-pointer hover:bg-slate-100">+ ფოტოს ატვირთვა <input type="file" accept="image/*" class="hidden" onchange="addServicePhotoFile('${escapeHtml(s.id)}',this)" /></label>
                 <button type="button" onclick="openProcedureDetailModal('${escapeHtml(s.id)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-bold">👁 ნახვა</button>
@@ -2874,7 +2983,7 @@
         const list = realVisits().filter(b => b.date === date).sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
         const rows = list.map(b => {
           const phone = intlPhone(b.phone);
-          const text = encodeURIComponent(`გამარჯობა, ${b.name || ''}! შეგახსენებთ ვიზიტს: ${word} (${b.date}) ${b.startTime} საათზე. ARABULI THERAPY, ${(state.showcase && state.showcase.locationAddress) || ''}`);
+          const text = encodeURIComponent(`გამარჯობა, ${String(b.name || '').trim().split(/\s+/)[0]}! შეგახსენებთ ვიზიტს: ${word} (${b.date}) ${b.startTime} საათზე. ARABULI THERAPY, ${(state.showcase && state.showcase.locationAddress) || ''}`);
           const links = phone ? `
             <a href="tel:+${phone}" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-bold">📞 დარეკვა</a>
             <a href="https://wa.me/${phone}?text=${text}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">WhatsApp</a>
@@ -3030,6 +3139,41 @@
         </div>
       `).join('');
     }
+    // Keeps the open admin panel up to date without pressing the refresh button.
+    let autoRefreshBusy = false;
+    async function autoRefreshAdmin() {
+      const view = document.getElementById('adminView');
+      const modal = document.getElementById('adminBookingModal');
+      if (autoRefreshBusy || savesRunning || document.hidden || !adminIdToken || !cloudBase) return;
+      if (!view || view.classList.contains('hidden') || (modal && !modal.classList.contains('hidden'))) return;
+      autoRefreshBusy = true;
+      try {
+        await refreshAdminIdTokenIfNeeded();
+        const seq = saveSeq;
+        const root = FIREBASE_DB_URL.replace(/\.json$/, '');
+        const q = `?auth=${encodeURIComponent(adminIdToken)}`;
+        const responses = await Promise.all(SHARED_LISTS.map(k => fetch(`${root}/${k}.json${q}`, { cache: 'no-store' })));
+        if (responses.some(r => !r.ok)) { updateSyncBadge(false); return; }
+        const values = await Promise.all(responses.map(r => r.json()));
+        if (seq !== saveSeq) return; // something was saved meanwhile; try next time
+        const remote = snapshotCloud(Object.fromEntries(SHARED_LISTS.map((k, i) => [k, values[i]])));
+        const before = stable(SHARED_LISTS.map(k => state[k]));
+        SHARED_LISTS.forEach(k => { state[k] = mergeList(cloudBase[k], state[k], remote[k]); });
+        cloudBase = remote;
+        updateSyncBadge(true);
+        if (stable(SHARED_LISTS.map(k => state[k])) !== before) {
+          saveLocal();
+          renderAll();
+        }
+      } catch (e) {
+        updateSyncBadge(false);
+      } finally {
+        autoRefreshBusy = false;
+      }
+    }
+    setInterval(autoRefreshAdmin, 20000);
+    document.addEventListener('visibilitychange', autoRefreshAdmin);
+
     async function refreshCalendarNow() {
       const btn = document.getElementById('btnRefreshCalendar');
       if (btn) { btn.disabled = true; btn.textContent = '⏳ განახლება...'; }
