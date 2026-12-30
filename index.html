@@ -354,6 +354,11 @@
     <!-- CLIENT VIEW -->
     <section id="clientView" class="max-w-2xl mx-auto space-y-6">
       <!-- Client Active Bookings (shown at top only when active bookings exist) -->
+      <div id="clientHistoryBox" class="hidden space-y-2">
+        <button type="button" id="btnClientHistory" onclick="document.getElementById('clientHistoryList').classList.toggle('hidden')"
+          class="w-full px-4 py-3 rounded-2xl bg-white border border-slate-200 text-sm font-extrabold text-slate-800 shadow-sm"></button>
+        <div id="clientHistoryList" class="hidden space-y-2 text-xs"></div>
+      </div>
       <div id="clientMyBookingsCard" class="hidden bg-white rounded-3xl border border-teal-200 shadow-sm p-5 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h3 id="lblMyBookingsTitle" class="text-sm font-extrabold text-slate-900">თქვენი აქტიური ვიზიტები</h3>
@@ -651,6 +656,7 @@
           <button type="button" id="adminTabBtnFinance" onclick="setAdminTab('finance')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 whitespace-nowrap">ფინანსები</button>
           <button type="button" id="adminTabBtnServices" onclick="setAdminTab('services')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 whitespace-nowrap">პროცედურები</button>
           <button type="button" id="adminTabBtnShowcase" onclick="setAdminTab('showcase')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 whitespace-nowrap">ფოტოები და ჩვენს შესახებ</button>
+          <button type="button" id="adminTabBtnClients" onclick="setAdminTab('clients')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 whitespace-nowrap">კლიენტები</button>
         </div>
         <div class="flex items-center gap-2 text-xs font-semibold text-slate-500">
           <span id="syncStatusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
@@ -659,14 +665,13 @@
       </div>
 
       <!-- Admin Tab 1: Calendar -->
+      <div id="adminClientsTab" class="hidden bg-white rounded-3xl border border-slate-200 shadow-sm p-4 space-y-3 text-xs">
+        <input id="adminClientSearch" type="search" oninput="renderClientHistory()" placeholder="სახელი, გვარი ან ტელეფონი" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold" />
+        <div id="adminClientHistory" class="space-y-2"></div>
+      </div>
       <div id="adminCalendarTab" class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-slate-200 bg-teal-50/40 space-y-3">
           <div id="adminUpcoming" class="space-y-2"></div>
-          <details class="rounded-xl bg-white border border-slate-200 p-3 text-xs">
-            <summary class="cursor-pointer font-extrabold text-slate-800">🔎 კლიენტის ისტორია</summary>
-            <input id="adminClientSearch" type="search" oninput="renderClientHistory()" placeholder="ნომერი ან სახელი" class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 font-semibold" />
-            <div id="adminClientHistory" class="mt-2 space-y-1.5"></div>
-          </details>
           <details class="rounded-xl bg-white border border-slate-200 p-3 text-xs">
             <summary class="cursor-pointer font-extrabold text-slate-800">🌴 შვებულება / რამდენიმე დღე დასვენება</summary>
             <div class="mt-2 flex flex-wrap items-center gap-2">
@@ -2119,6 +2124,54 @@
       showToast(t.toastRescheduled, 'success');
     }
 
+    // Drop bookings saved on this device that the server no longer has.
+    async function checkMyBookings() {
+      if (adminIdToken) return;
+      let myIds = [];
+      try { myIds = JSON.parse(localStorage.getItem('arabuli_my_bookings') || '[]'); } catch (e) {}
+      const asked = (state.bookings || []).filter(b => b && myIds.includes(b.id))
+        .sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 20);
+      if (!asked.length) return;
+      const wr = await callBookingWorker({ action: 'mine', items: asked.map(b => ({ id: b.id, phone: b.phone })) });
+      if (!wr.ok || !Array.isArray(wr.data.found)) return; // keep the list if the server cannot answer
+      const found = new Map(wr.data.found.map(x => [x.id, x]));
+      const askedIds = new Set(asked.map(b => b.id));
+      state.bookings = state.bookings.filter(b => !askedIds.has(b.id) || found.has(b.id));
+      state.bookings.forEach(b => { const f = found.get(b.id); if (f) { b.date = f.date; b.startTime = f.startTime; } });
+      saveLocal();
+      forgetVisits(new Set([...askedIds].filter(id => !found.has(id))));
+      renderClientMyBookings();
+    }
+    // Past visits of this device, kept in their own list in the browser.
+    function renderClientVisitHistory(myIds) {
+      let saved = [];
+      try { saved = JSON.parse(localStorage.getItem('arabuli_my_history') || '[]'); } catch (e) {}
+      const map = new Map(saved.map(x => [x.id, x]));
+      (state.bookings || []).filter(b => b && myIds.includes(b.id)).forEach(b => map.set(b.id, { id: b.id, date: b.date, startTime: b.startTime, serviceName: b.serviceName, price: b.price }));
+      // a future visit that is no longer booked was canceled
+      const today = todayISO();
+      const current = new Set((state.bookings || []).map(b => b.id));
+      const all = [...map.values()].filter(x => x.date < today || current.has(x.id));
+      try { localStorage.setItem('arabuli_my_history', JSON.stringify(all)); } catch (e) {}
+      const past = all.filter(x => x.date < today).sort((a, b) => String(b.date + b.startTime).localeCompare(String(a.date + a.startTime)));
+      const box = document.getElementById('clientHistoryBox');
+      if (!box) return;
+      box.classList.toggle('hidden', !past.length);
+      const title = { ka: 'ძველი ვიზიტები', en: 'Past visits', ru: 'Прошлые визиты' };
+      document.getElementById('btnClientHistory').textContent = `🗂 ${title[clientLang] || title.ka} (${past.length})`;
+      document.getElementById('clientHistoryList').innerHTML = past.map(x => `
+        <div class="rounded-xl bg-white border border-slate-200 p-3">
+          <div class="font-bold text-slate-900">${escapeHtml(x.serviceName || '')}</div>
+          <div class="text-[11px] text-slate-600">${escapeHtml(x.date)} • ${escapeHtml(x.startTime || '')} • ${Number(x.price) || 0} ₾</div>
+        </div>`).join('');
+    }
+    // A booking the server does not have is also removed from the history.
+    function forgetVisits(ids) {
+      try {
+        const saved = JSON.parse(localStorage.getItem('arabuli_my_history') || '[]');
+        localStorage.setItem('arabuli_my_history', JSON.stringify(saved.filter(x => !ids.has(x.id))));
+      } catch (e) {}
+    }
     function renderClientMyBookings() {
       const t = I18N[clientLang] || I18N.ka;
       const card = document.getElementById('clientMyBookingsCard');
@@ -2128,7 +2181,8 @@
       const phoneNorm = normalizePhone(document.getElementById('clientPhone')?.value || '');
       let myIds = [];
       try { myIds = JSON.parse(localStorage.getItem('arabuli_my_bookings') || '[]'); } catch (e) {}
-      const mine = (state.bookings || []).filter(b => b && b.type !== 'break' && (myIds.includes(b.id) || (phoneNorm.length >= 9 && normalizePhone(b.phone) === phoneNorm)));
+      renderClientVisitHistory(myIds);
+      const mine = (state.bookings || []).filter(b => b && b.type !== 'break' && b.date >= todayISO() && (myIds.includes(b.id) || (phoneNorm.length >= 9 && normalizePhone(b.phone) === phoneNorm)));
       if (!mine.length) {
         card.classList.add('hidden');
         if (countBadge) countBadge.textContent = '0';
@@ -2946,6 +3000,7 @@
       document.getElementById('adminFinanceTab')?.classList.toggle('hidden', tab !== 'finance');
       document.getElementById('adminServicesTab')?.classList.toggle('hidden', tab !== 'services');
       document.getElementById('adminShowcaseTab')?.classList.toggle('hidden', tab !== 'showcase');
+      document.getElementById('adminClientsTab')?.classList.toggle('hidden', tab !== 'clients');
       const setBtn = (id, active) => {
         const el = document.getElementById(id);
         if (el) el.className = `px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`;
@@ -2953,6 +3008,9 @@
       setBtn('adminTabBtnCalendar', tab === 'calendar');
       setBtn('adminTabBtnFinance', tab === 'finance');
       setBtn('adminTabBtnServices', tab === 'services');
+      setBtn('adminTabBtnShowcase', tab === 'showcase');
+      setBtn('adminTabBtnClients', tab === 'clients');
+      if (tab === 'clients') renderClientHistory();
       if (tab === 'calendar') renderAdminCalendar();
       if (tab === 'finance') renderAdminFinance();
       if (tab === 'services') renderAdminServices();
@@ -3020,19 +3078,56 @@
       renderAdminCalendar();
       document.getElementById('adminCalendarGrid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+    const openClients = new Set();
+    function toggleClient(key) {
+      openClients.has(key) ? openClients.delete(key) : openClients.add(key);
+      renderClientHistory();
+    }
+    // All clients, one card per phone number, with their visits.
     function renderClientHistory() {
       const box = document.getElementById('adminClientHistory');
       if (!box) return;
+      const clients = new Map();
+      const add = (b, canceled) => {
+        const key = intlPhone(b.phone) || String(b.name || '').trim().toLowerCase();
+        if (!key) return;
+        if (!clients.has(key)) clients.set(key, { key, phone: intlPhone(b.phone), names: new Set(), visits: [] });
+        const c = clients.get(key);
+        if (b.name) c.names.add(String(b.name).trim());
+        c.visits.push({ ...b, canceled });
+      };
+      realVisits().forEach(b => add(b, false));
+      (state.canceledBookings || []).filter(Boolean).forEach(b => add(b, true));
       const q = (document.getElementById('adminClientSearch')?.value || '').trim().toLowerCase();
-      if (q.length < 3) { box.innerHTML = '<p class="text-slate-400">ჩაწერეთ მინიმუმ 3 სიმბოლო</p>'; return; }
-      const digits = q.replace(/\D/g, '');
-      const match = b => String(b.name || '').toLowerCase().includes(q) || (digits.length >= 3 && intlPhone(b.phone).includes(digits));
-      const visits = realVisits().filter(match).sort((a, b) => String(b.date + b.startTime).localeCompare(String(a.date + a.startTime)));
-      const canceled = (state.canceledBookings || []).filter(b => b && match(b)).length;
-      const past = visits.filter(b => b.date < todayISO());
-      const sum = past.reduce((n, b) => n + (Number(b.price) || 0), 0);
-      box.innerHTML = `<p class="font-bold text-slate-700">გასული ვიზიტი: ${past.length} · ჯამში ${sum} ₾ · გაუქმებული: ${canceled}</p>` +
-        visits.slice(0, 50).map(b => `<div class="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5"><strong>${escapeHtml(b.date)} ${escapeHtml(b.startTime || '')}</strong> · ${escapeHtml(b.name || '')} · ${escapeHtml(b.phone || '')}<div class="text-slate-500">${escapeHtml(b.serviceName || '')} · ${Number(b.price) || 0} ₾${b.comment ? ' · ' + escapeHtml(b.comment) : ''}</div></div>`).join('');
+      // typed numbers match the phone; words match the name or surname in any order
+      let digits = /^[\d\s+()-]+$/.test(q) ? q.replace(/\D/g, '') : '';
+      const words = q.split(/\s+/).filter(Boolean);
+      const when = v => String(v.date) + String(v.startTime);
+      const found = [...clients.values()].filter(c => {
+        if (!q) return true;
+        if (digits) return String(c.phone).includes(digits);
+        const names = [...c.names].join(' ').toLowerCase();
+        return words.every(w => names.includes(w));
+      });
+      found.forEach(c => c.visits.sort((a, b) => when(b).localeCompare(when(a))));
+      found.sort((a, b) => when(b.visits[0]).localeCompare(when(a.visits[0])));
+      const today = todayISO();
+      box.innerHTML = `<p class="font-bold text-slate-600">კლიენტი: ${found.length}</p>` + found.slice(0, 200).map(c => {
+        const past = c.visits.filter(v => !v.canceled && v.date < today);
+        const sum = past.reduce((n, v) => n + (Number(v.price) || 0), 0);
+        const rows = openClients.has(c.key) ? c.visits.map(v => {
+          const label = v.canceled ? 'გაუქმდა' : v.date < today ? 'ჩატარდა' : 'დაგეგმილი';
+          return `<div class="rounded-lg bg-white border border-slate-200 px-2.5 py-1.5"><strong>${escapeHtml(v.date)} ${escapeHtml(v.startTime || '')}</strong> · ${label}<div class="text-slate-600">${escapeHtml(v.serviceName || '')} · ${Number(v.price) || 0} ₾</div></div>`;
+        }).join('') : '';
+        return `<div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="toggleClient('${escapeHtml(c.key).replace(/&#39;/g, '')}')" class="flex-1 text-left">
+              <div class="text-sm font-extrabold text-slate-900">${escapeHtml([...c.names].join(' / ') || 'უსახელო')}</div>
+              <div class="text-slate-500">${c.phone ? '+' + escapeHtml(c.phone) : 'ნომერი არ არის'} · ვიზიტი: ${past.length} · ${sum} ₾</div>
+            </button>
+            ${c.phone ? `<a href="tel:+${escapeHtml(c.phone)}" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-bold">📞</a>` : ''}
+          </div>${rows}</div>`;
+      }).join('');
     }
     async function setVacation(on) {
       const from = document.getElementById('vacFrom')?.value;
@@ -4281,6 +4376,7 @@
       renderAll();
       const restoredAdmin = await restoreAdminAuthSession();
       await syncFromCloud();
+      checkMyBookings();
       if (!localStorage.getItem('arabuli_lang')) openLangModal();
       const params = new URLSearchParams(window.location.search);
       const path = (window.location.pathname || '').replace(/\/+$/, '');
