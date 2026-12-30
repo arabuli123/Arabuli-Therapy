@@ -1581,7 +1581,11 @@
         }
         if (hasToken) {
           const fullRes = await fetch(`${FIREBASE_DB_URL}?auth=${encodeURIComponent(adminIdToken)}`);
-          if (fullRes.ok) {
+          if (!fullRes.ok) {
+            showToast('ჯავშნები ბაზიდან ვერ წაიკითხა (კოდი ' + fullRes.status + ')', 'error');
+            throw new Error('READ_' + fullRes.status);
+          }
+          {
             const data = await fullRes.json();
             cloudBase = snapshotCloud(data);
             if (data && typeof data === 'object') {
@@ -1606,7 +1610,7 @@
       const dot = document.getElementById('syncStatusDot');
       const txt = document.getElementById('syncStatusText');
       if (dot) dot.className = `w-2.5 h-2.5 rounded-full inline-block ${ok ? 'bg-emerald-500' : 'bg-amber-500'}`;
-      if (txt) txt.textContent = ok ? 'ონლაინ ბაზა აქტიურია' : 'ოფლაინ რეჟიმი';
+      if (txt) txt.textContent = ok ? 'ონლაინ ბაზა აქტიურია' + (cloudBase ? ` · ბაზაში ${cloudBase.bookings.length} ჯავშანი` : '') : 'ოფლაინ რეჟიმი';
     }
 
     async function sendTelegramNotification(text, force = false) {
