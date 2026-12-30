@@ -1955,7 +1955,7 @@
       const customNote = (svc.descs && (svc.descs[clientLang] || svc.descs.ka)) || '';
 
       pendingBooking = {
-        id: 'b_' + Date.now(), date: dateVal, startTime: timeVal, durationMin: svc.maxMin,
+        id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10), date: dateVal, startTime: timeVal, durationMin: svc.maxMin,
         name: nameVal, phone: phoneVal, comment: commentVal, serviceId: svc.id, serviceName: svcName, price: priceVal
       };
 
@@ -2124,22 +2124,20 @@
       showToast(t.toastRescheduled, 'success');
     }
 
-    // Drop bookings saved on this device that the server no longer has.
+    // Rebuild this device's visits from the server, using the booking ids it remembers.
     async function checkMyBookings() {
       if (adminIdToken) return;
       let myIds = [];
       try { myIds = JSON.parse(localStorage.getItem('arabuli_my_bookings') || '[]'); } catch (e) {}
-      const asked = (state.bookings || []).filter(b => b && myIds.includes(b.id))
-        .sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 20);
+      const asked = myIds.slice(-20);
       if (!asked.length) return;
-      const wr = await callBookingWorker({ action: 'mine', items: asked.map(b => ({ id: b.id, phone: b.phone })) });
-      if (!wr.ok || !Array.isArray(wr.data.found)) return; // keep the list if the server cannot answer
-      const found = new Map(wr.data.found.map(x => [x.id, x]));
-      const askedIds = new Set(asked.map(b => b.id));
-      state.bookings = state.bookings.filter(b => !askedIds.has(b.id) || found.has(b.id));
-      state.bookings.forEach(b => { const f = found.get(b.id); if (f) { b.date = f.date; b.startTime = f.startTime; } });
+      const wr = await callBookingWorker({ action: 'mine', ids: asked });
+      // keep the local list if the server cannot answer (or runs an older version)
+      if (!wr.ok || !wr.data.v2) return;
+      const gone = new Set(asked.filter(id => !wr.data.found.some(x => x.id === id)));
+      state.bookings = (state.bookings || []).filter(b => !asked.includes(b.id)).concat(wr.data.found);
       saveLocal();
-      forgetVisits(new Set([...askedIds].filter(id => !found.has(id))));
+      forgetVisits(gone);
       renderClientMyBookings();
     }
     // Past visits of this device, kept in their own list in the browser.
