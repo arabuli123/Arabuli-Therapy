@@ -2995,7 +2995,26 @@
             <div class="flex flex-wrap items-center gap-1.5">${links}</div></div>`;
         }).join('');
         return `<div class="space-y-1.5"><h4 class="text-sm font-extrabold text-slate-900">${title} (${list.length})</h4>${rows || '<p class="text-xs text-slate-400">ვიზიტი არ არის</p>'}</div>`;
-      }).join('');
+      }).join('') + laterVisitsHtml();
+    }
+    // Visits after tomorrow: the two-day calendar does not show them on its own.
+    function laterVisitsHtml() {
+      const after = addDaysISO(todayISO(), 1);
+      const list = realVisits().filter(b => b.date > after)
+        .sort((a, b) => String(a.date + a.startTime).localeCompare(String(b.date + b.startTime)));
+      const rows = list.slice(0, 60).map(b => `
+        <button type="button" onclick="showCalendarDay('${escapeHtml(b.date)}')" class="w-full text-left rounded-xl bg-white border border-slate-200 p-2.5 text-xs hover:border-teal-500">
+          <strong class="text-slate-900">${escapeHtml(b.date)} · ${escapeHtml(b.startTime || '')}</strong> · ${escapeHtml(b.name || '')}
+          <div class="text-slate-500">${escapeHtml(b.serviceName || '')}</div>
+        </button>`).join('');
+      return `<div class="space-y-1.5"><h4 class="text-sm font-extrabold text-slate-900">შემდეგი დღეები (${list.length})</h4>${rows || '<p class="text-xs text-slate-400">ვიზიტი არ არის</p>'}</div>`;
+    }
+    function showCalendarDay(date) {
+      const inp = document.getElementById('adminCalDate');
+      if (!inp) return;
+      inp.value = date;
+      renderAdminCalendar();
+      document.getElementById('adminCalendarGrid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     function renderClientHistory() {
       const box = document.getElementById('adminClientHistory');
